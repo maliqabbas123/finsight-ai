@@ -1,0 +1,45 @@
+{
+  "name": "finsight-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "dev": "npm run build:web && wrangler dev --local --ip 127.0.0.1",
+    "dev:web": "vite build --watch",
+    "build:web": "vite build",
+    "build": "npm run typecheck && npm run build:web && wrangler deploy --dry-run --outdir .wrangler/build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:d1": "vitest run --config vitest.d1.config.ts",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "data:generate": "node scripts/generate.ts",
+    "db:migrate": "wrangler d1 migrations apply DB --local",
+    "db:import": "node scripts/ledger-cli.ts import",
+    "db:verify": "node scripts/ledger-cli.ts verify",
+    "db:reset": "node scripts/ledger-cli.ts reset"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261207.1",
+    "@eslint/js": "9.39.5",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "eslint": "9.39.5",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "7.3.8",
+    "vitest": "4.1.12",
+    "workerd": "1.20261207.1",
+    "wrangler": "4.172.1",
+    "zod": "4.6.7"
+  }
+}

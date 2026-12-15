@@ -1,0 +1,2 @@
+# Optional local Worker configuration. M1 requires no credentials.
+AI_ENABLED=false

@@ -1,0 +1,243 @@
+{
+  "company": "Alder & Finch Consulting Ltd.",
+  "currency": "GBP",
+  "synthetic": true,
+  "coverageStart": "2025-01-01",
+  "coverageEnd": "2026-12-31",
+  "reportingDate": "2026-12-31",
+  "version": "2026.12-v1",
+  "seed": 241225,
+  "digest": "58228a9b3f71edb2ef982447f425325fcd6cba6a9e4d584b234ea472177bf707",
+  "counts": {
+    "customers": 20,
+    "service_lines": 4,
+    "expense_categories": 6,
+    "sales_invoices": 404,
+    "invoice_line_items": 638,
+    "payments": 431,
+    "payment_allocations": 432,
+    "expenses": 157,
+    "monthly_revenue_budgets": 96,
+    "monthly_expense_budgets": 144
+  },
+  "totals": {
+    "revenue_pence": 212487820,
+    "expense_pence": 116626600,
+    "received_pence": 201604559,
+    "allocated_pence": 201604559,
+    "budget_revenue_pence": 209515200,
+    "budget_expense_pence": 109160000
+  },
+  "annual": {
+    "2025": {
+      "revenue_pence": 109246000,
+      "expense_pence": 52033500,
+      "received_pence": 101441499,
+      "allocated_pence": 101441499,
+      "budget_revenue_pence": 102847000,
+      "budget_expense_pence": 52312000
+    },
+    "2026": {
+      "revenue_pence": 103241820,
+      "expense_pence": 64593100,
+      "received_pence": 100163060,
+      "allocated_pence": 100163060,
+      "budget_revenue_pence": 106668200,
+      "budget_expense_pence": 56848000
+    }
+  },
+  "monthly": {
+    "2025-01-01": {
+      "revenue_pence": 8438500,
+      "expense_pence": 4212600,
+      "received_pence": 2090333,
+      "allocated_pence": 2090333,
+      "budget_revenue_pence": 7759000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-02-01": {
+      "revenue_pence": 8159500,
+      "expense_pence": 4292400,
+      "received_pence": 6531833,
+      "allocated_pence": 6531833,
+      "budget_revenue_pence": 8338000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-03-01": {
+      "revenue_pence": 9828000,
+      "expense_pence": 4654400,
+      "received_pence": 8115833,
+      "allocated_pence": 8115833,
+      "budget_revenue_pence": 9303000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-04-01": {
+      "revenue_pence": 8568000,
+      "expense_pence": 4280600,
+      "received_pence": 9946333,
+      "allocated_pence": 9946333,
+      "budget_revenue_pence": 8531000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-05-01": {
+      "revenue_pence": 9678500,
+      "expense_pence": 4335700,
+      "received_pence": 11357333,
+      "allocated_pence": 11357333,
+      "budget_revenue_pence": 8724000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-06-01": {
+      "revenue_pence": 9915000,
+      "expense_pence": 4371600,
+      "received_pence": 11412501,
+      "allocated_pence": 11412501,
+      "budget_revenue_pence": 9110000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-07-01": {
+      "revenue_pence": 8220500,
+      "expense_pence": 4289900,
+      "received_pence": 6109833,
+      "allocated_pence": 6109833,
+      "budget_revenue_pence": 8145000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-08-01": {
+      "revenue_pence": 6725500,
+      "expense_pence": 4028200,
+      "received_pence": 7390334,
+      "allocated_pence": 7390334,
+      "budget_revenue_pence": 6690000,
+      "budget_expense_pence": 4231000
+    },
+    "2025-09-01": {
+      "revenue_pence": 11157000,
+      "expense_pence": 4432200,
+      "received_pence": 10446500,
+      "allocated_pence": 10446500,
+      "budget_revenue_pence": 9689000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-10-01": {
+      "revenue_pence": 10811500,
+      "expense_pence": 4522300,
+      "received_pence": 11236166,
+      "allocated_pence": 11236166,
+      "budget_revenue_pence": 9882000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-11-01": {
+      "revenue_pence": 9832000,
+      "expense_pence": 4383100,
+      "received_pence": 8993500,
+      "allocated_pence": 8993500,
+      "budget_revenue_pence": 9110000,
+      "budget_expense_pence": 4371000
+    },
+    "2025-12-01": {
+      "revenue_pence": 7912000,
+      "expense_pence": 4230500,
+      "received_pence": 7811000,
+      "allocated_pence": 7811000,
+      "budget_revenue_pence": 7566000,
+      "budget_expense_pence": 4371000
+    },
+    "2026-01-01": {
+      "revenue_pence": 8244700,
+      "expense_pence": 4773100,
+      "received_pence": 8027061,
+      "allocated_pence": 8027061,
+      "budget_revenue_pence": 8045000,
+      "budget_expense_pence": 4749000
+    },
+    "2026-02-01": {
+      "revenue_pence": 9191340,
+      "expense_pence": 4878000,
+      "received_pence": 7621393,
+      "allocated_pence": 7621393,
+      "budget_revenue_pence": 8647200,
+      "budget_expense_pence": 4749000
+    },
+    "2026-03-01": {
+      "revenue_pence": 10535020,
+      "expense_pence": 5304600,
+      "received_pence": 13415886,
+      "allocated_pence": 13415886,
+      "budget_revenue_pence": 9650800,
+      "budget_expense_pence": 4749000
+    },
+    "2026-04-01": {
+      "revenue_pence": 9098280,
+      "expense_pence": 4849000,
+      "received_pence": 10279307,
+      "allocated_pence": 10279307,
+      "budget_revenue_pence": 8847800,
+      "budget_expense_pence": 4749000
+    },
+    "2026-05-01": {
+      "revenue_pence": 9756680,
+      "expense_pence": 4930300,
+      "received_pence": 6906940,
+      "allocated_pence": 6906940,
+      "budget_revenue_pence": 9048600,
+      "budget_expense_pence": 4749000
+    },
+    "2026-06-01": {
+      "revenue_pence": 9749200,
+      "expense_pence": 4991600,
+      "received_pence": 9060440,
+      "allocated_pence": 9060440,
+      "budget_revenue_pence": 9450000,
+      "budget_expense_pence": 4749000
+    },
+    "2026-07-01": {
+      "revenue_pence": 7545340,
+      "expense_pence": 5634300,
+      "received_pence": 8385146,
+      "allocated_pence": 8385146,
+      "budget_revenue_pence": 8446400,
+      "budget_expense_pence": 4749000
+    },
+    "2026-08-01": {
+      "revenue_pence": 6156620,
+      "expense_pence": 5623100,
+      "received_pence": 8822380,
+      "allocated_pence": 8822380,
+      "budget_revenue_pence": 6933200,
+      "budget_expense_pence": 4609000
+    },
+    "2026-09-01": {
+      "revenue_pence": 8955460,
+      "expense_pence": 6023900,
+      "received_pence": 6449900,
+      "allocated_pence": 6449900,
+      "budget_revenue_pence": 10052200,
+      "budget_expense_pence": 4749000
+    },
+    "2026-10-01": {
+      "revenue_pence": 9144720,
+      "expense_pence": 6916400,
+      "received_pence": 8047914,
+      "allocated_pence": 8047914,
+      "budget_revenue_pence": 10252800,
+      "budget_expense_pence": 4749000
+    },
+    "2026-11-01": {
+      "revenue_pence": 8113880,
+      "expense_pence": 5831100,
+      "received_pence": 5898506,
+      "allocated_pence": 5898506,
+      "budget_revenue_pence": 9450000,
+      "budget_expense_pence": 4749000
+    },
+    "2026-12-01": {
+      "revenue_pence": 6750580,
+      "expense_pence": 4837700,
+      "received_pence": 7248187,
+      "allocated_pence": 7248187,
+      "budget_revenue_pence": 7844200,
+      "budget_expense_pence": 4749000
+    }
+  }
+}
