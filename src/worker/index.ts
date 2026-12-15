@@ -1,26 +1,41 @@
 import { demo } from "../shared/demo";
+import { DatasetUnavailableError, getReadyDataset, openAnalytics } from "./analytics";
+import { AnalyticsInputError } from "./analytics/periods";
+import { parseOverviewRequest } from "./overview-request";
 
 type Env = { DB: D1Database; AI_ENABLED?: string };
 
 const headers = { "Cache-Control": "no-store" };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request: Request, env: Env) {
     const url = new URL(request.url);
-    if (url.pathname !== "/api/status") {
+    if (url.pathname !== "/api/status" && url.pathname !== "/api/overview") {
       return Response.json({ error: "not_found" }, { status: 404, headers });
     }
     if (request.method !== "GET") {
       return Response.json({ error: "method_not_allowed" }, { status: 405, headers: { ...headers, Allow: "GET" } });
     }
+    if (url.pathname === "/api/status") {
+      try {
+        const { version, digest } = await getReadyDataset(env.DB);
+        return Response.json({ status: "ready", ...demo, snapshot: { version, digest } }, { headers });
+      } catch {
+        return Response.json({ status: "dataset_unavailable" }, { status: 503, headers });
+      }
+    }
     try {
-      const snapshot = await env.DB.prepare(
-        "SELECT version, digest FROM demo_dataset WHERE id = 1 AND status = 'ready'",
-      ).first<{ version: string; digest: string }>();
-      if (!snapshot) return Response.json({ status: "dataset_unavailable" }, { status: 503, headers });
-      return Response.json({ status: "ready", ...demo, snapshot }, { headers });
-    } catch {
-      return Response.json({ status: "dataset_unavailable" }, { status: 503, headers });
+      const input = parseOverviewRequest(url.searchParams);
+      const analytics = await openAnalytics(env.DB);
+      return Response.json(await analytics.overview(input), { headers });
+    } catch (error) {
+      if (error instanceof AnalyticsInputError) {
+        return Response.json({ error: "invalid_input", message: error.message }, { status: 400, headers });
+      }
+      if (error instanceof DatasetUnavailableError) {
+        return Response.json({ error: "dataset_unavailable" }, { status: 503, headers });
+      }
+      return Response.json({ error: "analytics_unavailable" }, { status: 500, headers });
     }
   },
 } satisfies ExportedHandler<Env>;
