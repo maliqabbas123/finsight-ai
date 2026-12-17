@@ -2,13 +2,15 @@
 
 **Clarity behind every number.**
 
-FinSight AI is a planned conversational financial intelligence demo for businesses, accounting firms and finance teams. Its flagship workspace, **Ask FinSight**, will answer financial questions by querying verified data and showing where each figure came from. **Financial Overview** will use the same calculations to report performance, customer revenue, budgets and outstanding receivables.
+FinSight AI is a conversational financial intelligence demo for businesses, accounting firms and finance teams. Its flagship workspace, **Ask FinSight**, answers financial questions by querying verified data and showing where each figure came from. **Financial Overview** uses the same calculations to report performance, customer revenue, budgets and outstanding receivables.
 
 The demo represents **Alder & Finch Consulting Ltd.**, a fictional UK professional services business. Its synthetic GBP records cover January 2025 to December 2026. The fixed reporting date is 31 December 2026. FinSight complements DocFlow AI by focusing on analysis of structured exports.
 
 ## Current status
 
-**M3 is complete.** Run 5 passed all six genuine full-agent acceptance scenarios with HTTP 200 on every turn. `POST /api/ask` connects the shared D1 analytics to a bounded GLM-4.7-Flash tool loop through the Workers AI binding. The route defaults off. M4 is ready to build Ask FinSight and Financial Overview against the verified API contracts. [Final acceptance report](experiments/agent-acceptance/results/full-agent-live-v5-original.json), [M4 handoff](docs/05-progress.md#m4-handoff)
+**M4 implementation is complete.** The owner approved the Financial Overview design and the Ask FinSight empty state. In screenshots from the authenticated local browser using genuine Workers AI, the owner confirmed the 2026 financial summary, the reconciled 2026 versus 2025 profit-driver table, and all 12 monthly operating margins for the retained 2026 target period in a ledger-backed chart and table. The review also confirmed clear report presentation, truncation of long conversation titles, and resolution of horizontal sidebar overflow. [M4 closeout](docs/05-progress.md#m4-closeout-and-m5-handoff)
+
+**M5 is next.** Mobile keyboard and composer behavior, keyboard navigation and screen-reader checks, and interactions such as chart tooltips and independent scrolling remain part of M5 integration QA. M5 also covers Turnstile, durable usage limits and failure handling. Public AI remains gated and the default route is disabled. The six-scenario genuine M3 API acceptance is recorded separately. [M5 acceptance criteria](docs/04-implementation-plan.md), [M3 acceptance report](experiments/agent-acceptance/results/full-agent-live-v5-original.json)
 
 **GLM-4.7-Flash** is the approved V1 model. The original Workers AI feasibility run scored **7/8** over **13 inference requests**, taking **28.722 seconds** and about **100.85 neurons**. The only failure was an assertion that rejected a valid multiline answer. A separate offline rescore passed **8/8** using the same evidence and zero additional inference. The trial used a small synthetic fixture. Refer to the [experiment and original evidence](experiments/workers-ai/README.md) and the [progress record](docs/05-progress.md).
 
@@ -24,13 +26,13 @@ npm run db:verify
 npm run dev
 ```
 
-Wrangler serves the single Worker and its bundled frontend at `http://127.0.0.1:8787`. `/overview` and `/ask` currently use the same minimal shell. `/api/status` returns ready only once D1 has a reconciled snapshot. Run `npm run dev:web` in a second terminal to rebuild static assets on frontend edits. An environment that denies loopback sockets can still run the socket-free D1 integration suite below. [Wrangler local D1](https://developers.cloudflare.com/d1/best-practices/local-development/)
+Wrangler serves the Worker and frontend at `http://127.0.0.1:8787`. Open `/overview` for period-based financial reporting or `/ask` for analytical conversations. `/api/status` returns ready once D1 has a reconciled snapshot. Run `npm run dev:web` in a second terminal to rebuild assets on frontend edits. The default development environment leaves AI disabled. The test suite renders Ask responses from real local D1 with an explicitly labeled scripted provider. [Wrangler local D1](https://developers.cloudflare.com/d1/best-practices/local-development/)
 
 ## Dataset and verification
 
 - `npm run data:generate` reproduces [ledger.json](data/demo/ledger.json) and its [manifest](data/demo/manifest.json) from seed `241225`. Pass a directory after `--` to compare regenerated exports without rewriting the tracked files.
 - `npm run db:import` validates the source, loads it into the local D1 instance and publishes it only after reconciliation. Re-importing the same snapshot returns `unchanged` after checking the stored rows. An interrupted load can resume against the same manifest. `npm run db:reset -- --confirm` intentionally clears the local demo ledger and reseeds it.
-- `npm run check` runs lint, TypeScript checking and 32 unit and fixture tests. `npm run test:d1` runs 70 integration tests against disposable `workerd` D1 databases, including the M1 and M2 regressions and full-dataset assistant tests with a scripted provider. `npm run build` builds the frontend and performs a local Wrangler Worker build with `--dry-run`. All three checks passed during M3 verification.
+- `npm run check` runs lint, TypeScript checking and the unit and fixture tests. `npm run test:d1` runs integration tests against disposable `workerd` D1 databases, including workspace rendering and assistant availability checks against actual Worker responses. `npm run build` builds the frontend and performs a local Wrangler Worker build with `--dry-run`.
 
 The snapshot includes 20 customers, 404 invoices, 638 invoice lines and 431 receipts allocated across 432 rows. The 31 December 2026 balance was **£108,832.61** across all five aging buckets. Full control totals and verification results are in [Progress](docs/05-progress.md).
 

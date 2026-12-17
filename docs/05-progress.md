@@ -1,6 +1,6 @@
 # 05 · Progress and release prerequisites
 
-**Status as of December 17, 2026.** **M3 is complete.** The final genuine full-agent run passed all six original acceptance scenarios with HTTP 200 on every turn. M4 frontend implementation is ready to begin. [Final acceptance report](../experiments/agent-acceptance/results/full-agent-live-v5-original.json)
+**M4 implementation is complete.** The owner approved the workspace designs and confirmed the corrected Ask FinSight results from genuine local browser acceptance screenshots. M5 is ready to begin with integration QA and public AI safeguards. [M4 closeout and M5 handoff](#m4-closeout-and-m5-handoff)
 
 ## Verified evidence
 
@@ -21,6 +21,7 @@
 | Fourth genuine full-agent run | **4 of 6 passed**, five attempted. **8 provider requests**, **27.345 seconds**, **140.53 reported neurons** plus any unreported consumption from the timed-out request. |
 | M3 early completion verification | 32 unit and fixture tests and 70 local D1 integration tests passed, including one new provider-timer case and ten new D1 cases. Lint, strict TypeScript, Vite production build, both Wrangler dry-run builds and the offline acceptance plan passed. |
 | Final genuine full-agent run | **6 of 6 passed**, all six completed with HTTP 200. **4 provider requests**, **7.013 seconds**, **59.97 reported neurons**, zero additional synthesis calls. |
+| M4 owner browser review | After the corrections, the owner confirmed the annual summary, contextual profit drivers, complete monthly margin chart and table, reporting scope, and sidebar layout from screenshots of the authenticated local browser. |
 
 Keep the [original live report](../experiments/workers-ai/results/glm-live-original.json) and [separate offline rescore](../experiments/workers-ai/results/glm-offline-rescore.json) unchanged. The [experiment README](../experiments/workers-ai/README.md) documents its sample, measurements and reproduction. The results support approval of GLM-4.7-Flash for V1 and demonstrate tool selection, argument generation, multi-tool use, context, numeric grounding, clarification and rejection of the tested injection. They leave repeatability, application performance, real accounting data and broader attack resistance unverified.
 
@@ -31,8 +32,8 @@ Keep the [original live report](../experiments/workers-ai/results/glm-live-origi
 | M1 · Foundation and ingestion | Complete | One-package scaffold, pinned lockfile, deterministic export, migration and reconciled local D1 import |
 | M2 · Shared analytics | Complete | All twelve domains, typed Overview API and deterministic local D1 reconciliation |
 | M3 · Agent and API | Complete | Run 5 passed all original live acceptance assertions. |
-| M4 · Workspaces | Ready to start | Ask FinSight report UI and Financial Overview use the verified local API contracts. |
-| M5 · Integration and review | Pending M4 | Durable quotas, visual/accessibility checks and production build |
+| M4 · Workspaces | Complete | Owner-approved designs and corrected live browser results recorded below. |
+| M5 · Integration and review | Ready to begin | Turnstile, durable quotas, device-specific browser and accessibility QA, and production build. |
 | M6 · Hosted release | Pending M5 and owner authorization | Existing-account setup, hosted acceptance, rollback and closeout |
 
 ## Decisions and follow-through
@@ -189,3 +190,48 @@ Compared with Run 2 on the same six scenarios, total runtime fell from **23.286 
 
 - Build the shared shell and the Ask FinSight and Financial Overview workspaces using the existing routes and contracts. Use `GET /api/status` for dataset readiness and render verified metrics, charts, tables, and provenance from API responses. [Workspace design](02-ui-ux.md), [M4 acceptance criteria](04-implementation-plan.md), [Assistant contract](../src/shared/assistant.ts), [Overview contract](../src/shared/analytics.ts)
 - Verify the UI against local D1 with scripted provider responses. Cover answered, partial, clarification and unsupported outcomes, along with disabled, quota, timeout and retry states. Preserve the thread ID, visitor cookie and signed context token across follow-ups, and start fresh context for a new conversation. [Local setup and Ask API](../README.md#ask-finsight)
+
+### M4 workspace verification
+
+Financial Overview and Ask FinSight use the existing Worker endpoints. The Overview provides URL-backed periods and comparisons, a four-metric strip, monthly performance and expenses, customer concentration, budget variance and aging. Its contextual links prefill a question and its period for review before submission. Ask FinSight keeps browser-local history and signed context, presents verified metrics and visuals in a report column, and renders provider, quota and timeout states from the typed contract. [M4 design references](02-ui-ux.md#m4-reference-hierarchy)
+
+The local suite passed 32 unit and fixture tests and 73 workerd D1 integration tests. Three workspace regressions rendered components using actual Worker responses. They checked KPI figures, expense variance, separate receivables cutoff, partial-month unavailability, and a scripted Ask response with verified charts, tables and tool provenance. The M3 acceptance archive retains its original SHA-256. This implementation made zero genuine inference requests and changed frontend files only, alongside documentation, tests and the Lucide dependency.
+
+The automated workspace checks used React server rendering and local D1. The browser access host was unavailable, headless Chromium could not initialize its local socket, and the sandbox denied loopback for Wrangler. Genuine local browser evidence came from the owner’s separate review recorded below. The approved font families are configured with local fallbacks. Charts use SVG with companion tables because the sandbox could not retrieve Recharts from the package registry.
+
+#### M4 visual refinement
+
+- The Overview retains the unified KPI strip. It labels comparisons with the API's actual baseline dates, gives the performance chart more room, and uses independent panel stacks. The receivables bars compare overdue and outstanding balances on the same scale, with explicitly labelled API amounts and invoice counts alongside them.
+- Ask FinSight puts the tagline, composer and editable questions in one central composition. Active conversations keep the sticky composer where viewport height permits. The existing `GET /api/status` reports disabled and restricted sessions using the same access check as `POST /api/ask`. The status read never calls the provider. Signed context, history and the Ask access policy are unchanged.
+- Source-level accessibility checks covered contrast, focus styles, chart disclosures, control targets, and the layout rules at 1920, 1440, 1366, 768 and 390 CSS pixels. Sampled chart and table text reached at least 4.88:1, and the input boundary measured 3.47:1 on white. Hover tooltips use exact ledger values and can be hovered or dismissed with Escape. The data tables remain available through keyboard-operable disclosures. Browser verification of these interactions and independent table scrolling is still pending because the browser host and loopback restrictions persisted. [WCAG 2.2 reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), [Content on hover or focus](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html), [Target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
+
+Lint, TypeScript, 35 unit and fixture tests, 74 local D1 integration tests, and the production build with a Wrangler dry run passed. Added regressions cover chart bucket selection and value formatting, the empty composer’s disabled state, the actual baseline and overdue amount, and access reporting without inference. The archived M3 report still matches the original byte-for-byte.
+
+#### M4 owner-operated browser acceptance and correction
+
+The owner confirmed genuine Workers AI responses through the authenticated local browser. The 2026 annual answer returned £386,487.20 operating profit and £1,032,418.20 invoiced revenue. The next turn returned the correct £185,637.80 year-over-year profit decrease and reconciled driver table with the 2026 target and 2025 baseline. The third turn, “Show me the monthly operating margins for the target period,” returned partial with January through March metrics and no chart or table despite showing the correct margin tool and 2026 period. The owner also reported horizontal sidebar overflow with a long conversation title and a composer close to the lower viewport edge.
+
+The exact question sequence reproduced the partial response with mocked inference against real local D1. The wording missed two checks. The monthly intent matched singular “margin,” and direct signed comparison-role resolution required the narrower Run 5 wording, “monthly operating margin breakdown for the target period in that comparison.” The generic fallback displayed the first three verified facts and had no chart or table requirements. The failure was present in the API response before rendering. The replay verified that D1 supplied all twelve values and that the signed comparison retained both periods. The owner’s live provider final response was unavailable for inspection, so its exact synthesis failure category remains unknown. [Original Run 5 report](../experiments/agent-acceptance/results/full-agent-live-v5-original.json)
+
+- Monthly margin requests recognise plural forms and common month-by-month phrasing. A standalone comparison follow-up reuses the signed target or baseline and returns the verified monthly operating performance table and operating margin chart by default. Complete bucket coverage is checked before reporting success. When evidence is incomplete, the verified portion stays visible and the report explains its partial status.
+- Reports use concise headlines and separate reporting dates from figures. The comparison headline carries the verified profit change once, and the findings highlight the largest measured contributions supported by the bridge. Chart alternatives, readable monthly table labels and calculation provenance remain available.
+- Conversation titles truncate within the sidebar while retaining their full button names. The history list scrolls independently of New conversation. The active composer fills the remaining viewport through the layout and reserves scroll space using its measured height. It accounts for the visual viewport when the question field has focus.
+
+The original acceptance assertions, reports and dataset were preserved. The browser replay used one mocked provider request for the annual summary, one for the profit drivers and zero for the signed monthly follow-up. The original six-scenario replay retained request counts of `[1, 1, 0, 1, 1, 0]`. Lint, TypeScript, 36 unit and fixture tests, 77 local D1 integration tests, all eight mocked feasibility scenarios, ten safeguard and scoring tests, Vite production build and Wrangler dry runs for the default and acceptance environments passed. This correction made zero genuine inference requests.
+
+#### M4 closeout and M5 handoff
+
+The owner reviewed screenshots from the authenticated local acceptance browser after the corrections. The three-turn conversation used genuine Workers AI with the local D1 ledger. This evidence is separate from the mocked regressions and the archived M3 runner results.
+
+| Owner-confirmed check | Result |
+| --- | --- |
+| 2026 financial summary | £386,487.20 operating profit and £1,032,418.20 invoiced revenue. |
+| Contextual profit drivers | £185,637.80 decrease in operating profit, with a reconciled drivers table. The target was 2026 and the baseline was 2025. |
+| Monthly operating margin follow-up | All 12 months of the retained 2026 target appeared in the operating margin chart and monthly operating performance table. |
+| Conversation presentation | The sidebar stopped overflowing horizontally, long conversation titles truncated, and the owner approved the improved report presentation. |
+
+**M4 implementation is closed.** The following checks carry into M5 integration QA. The screenshot review covers the visible results above. Device-specific interactions and accessibility still need hands-on verification.
+
+- On a short laptop viewport and a phone, verify that the active composer and **Send** remain visible and usable, including with the phone keyboard open. Confirm that history and wide tables scroll independently, **New conversation** remains reachable, and the final report disclosure can scroll clear of the composer. Cover tablet layout and browser zoom during the responsive checks.
+- Verify keyboard navigation and focus recovery, the full accessible names of truncated titles, screen-reader announcements, chart tooltips and keyboard-accessible data, disclosures, contrast and control target sizes.
+- Verify Turnstile and durable global and per-visitor quotas, including concurrent requests, and exercise disabled AI, failure, timeout, quota and retry states with controlled tests. Hosted verification remains in M6. [M5 acceptance criteria](04-implementation-plan.md#acceptance-matrix)

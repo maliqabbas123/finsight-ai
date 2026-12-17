@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24 <25" },
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "dev": "npm run build:web && wrangler dev --local --ip 127.0.0.1",
     "dev:web": "vite build --watch",
@@ -22,6 +24,7 @@
     "db:reset": "node scripts/ledger-cli.ts reset"
   },
   "dependencies": {
+    "lucide-react": "0.468.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

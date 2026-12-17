@@ -1,15 +1,20 @@
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { acceptanceDiagnostics, evaluate, expectations } from "../scripts/agent-acceptance.ts";
 import { loadLedger } from "../scripts/import-ledger.ts";
-import type { AskResponse } from "../src/shared/assistant.ts";
+import type { AskAnswer, AskResponse } from "../src/shared/assistant.ts";
+import { AnswerReport } from "../src/web/answer-report.tsx";
 import { openAnalytics } from "../src/worker/analytics/index.ts";
 import { openConversation } from "../src/worker/agent/context.ts";
 import { handleAsk } from "../src/worker/agent/endpoint.ts";
+import { compose } from "../src/worker/agent/answer.ts";
 import type { AskEnvironment } from "../src/worker/agent/endpoint.ts";
 import { deadline } from "../src/worker/agent/limits.ts";
 import { createProvider } from "../src/worker/agent/provider.ts";
 import type { WorkersAiBinding } from "../src/worker/agent/provider.ts";
+import { understandQuestion } from "../src/worker/agent/presentation.ts";
 import { prepareTool, toolDefinitions } from "../src/worker/agent/tools.ts";
 import type { ToolName } from "../src/worker/agent/tools.ts";
 import { runTurn } from "../src/worker/agent/turn.ts";
@@ -55,6 +60,8 @@ function success(result: AskResponse) {
   if (result.status === "error") throw new Error(`Unexpected endpoint error: ${result.code}`);
   return result;
 }
+
+const renderAnswer = (answer: AskAnswer) => renderToStaticMarkup(createElement(AnswerReport, { answer, mock: false }));
 
 function data<T>(report: { status: "available"; data: T } | { status: "unavailable" }): T {
   if (report.status !== "available") throw new Error("Expected covered analytics.");
@@ -253,6 +260,91 @@ describe("genuine acceptance regressions with mocked inference", () => {
     allPassed(evaluate(annual, answer));
     return { contextToken: answer.contextToken, cookie: first.response.headers.get("Set-Cookie")!.split(";")[0] };
   }
+
+  it("replays the owner's browser questions with signed context and a full monthly report", async () => {
+    const annualQuestion = "What was the operating profit and invoiced revenue in 2026?";
+    const driversQuestion = "How did operating profit change versus the same period a year earlier? Show the financial drivers in a table.";
+    const monthlyQuestion = "Show me the monthly operating margins for the target period.";
+    const first = await ask(annualQuestion, scripted(toolReply(toolCall("get_financial_summary", { period: "2026" }))));
+    const annualAnswer = success(first.result);
+    allPassed(evaluate(annual, annualAnswer));
+    expect(annualAnswer.telemetry).toMatchObject({ providerCalls: 1, diagnostics: { completion: "early", additionalProviderRequests: 0 } });
+    const annualHtml = renderAnswer(annualAnswer);
+    expect(annualHtml).toContain("<h3>Operating profit and invoiced revenue</h3>");
+    expect(annualHtml.match(/£386,487\.20/g)).toHaveLength(1);
+    expect(annualHtml.match(/£1,032,418\.20/g)).toHaveLength(1);
+    const cookie = first.response.headers.get("Set-Cookie")!.split(";")[0];
+    const second = await ask(driversQuestion, scripted(compareAndExplain()), {
+      contextToken: annualAnswer.contextToken, history: [annualQuestion],
+    }, cookie);
+    const driverAnswer = success(second.result);
+    allPassed(evaluate(drivers, driverAnswer));
+    expect(driverAnswer.telemetry).toMatchObject({ providerCalls: 1, diagnostics: { completion: "early", additionalProviderRequests: 0 } });
+    const driverHtml = renderAnswer(driverAnswer);
+    expect(driverHtml).toContain("<h3>Operating profit fell by £185,637.80</h3>");
+    expect(driverHtml).toContain("Target 1 Jan 2026 – 31 Dec 2026");
+    expect(driverHtml).toContain("Baseline 1 Jan 2025 – 31 Dec 2025");
+    expect(driverHtml).toContain("Payroll reduced operating profit by £58,800.00.");
+    expect(driverHtml).not.toContain("Largest positive contribution");
+    expect(driverHtml).not.toContain('<dl class="answer-metrics">');
+    const ai = scripted(toolReply(toolCall("get_operating_margin_trend", { period: "2026" })), finalReply("The monthly results are ready."));
+    const third = await ask(monthlyQuestion, ai, {
+      contextToken: driverAnswer.contextToken, history: [annualQuestion, driversQuestion],
+    }, cookie);
+    const answer = success(third.result);
+    allPassed(evaluate(monthly, answer));
+    expect(answer).toMatchObject({
+      status: "answered", tools: [{ name: "get_operating_margin_trend", args: { period: "2026" } }],
+      tables: [{ title: "Monthly operating performance" }],
+      charts: [{ title: "Operating margin trend" }],
+      telemetry: { providerCalls: 0, diagnostics: { completion: "direct", comparisonPeriod: "target" } },
+    });
+    const months = data(await analytics.marginTrend(year));
+    expect(answer.tables[0].rows.map((row) => row[4])).toEqual(months.map((row) => row.margin.valueBp));
+    expect(answer.charts[0].series[0].values).toEqual(months.map((row) => row.margin.valueBp));
+    expect(answer.charts[0].categories).toHaveLength(12);
+    const monthlyHtml = renderAnswer(answer);
+    expect(monthlyHtml).toContain("<h3>Monthly operating margins</h3>");
+    expect(monthlyHtml).toContain("January 2026");
+    expect(monthlyHtml).toContain("December 2026");
+    expect(monthlyHtml).toContain("28.34%");
+    expect(monthlyHtml).not.toContain('<dl class="answer-metrics">');
+    expect(monthlyHtml).toContain("Calculation details and provenance");
+    const baseline = success((await ask("What were the operating margins by month over the baseline period?", ai,
+      { contextToken: answer.contextToken }, cookie)).result);
+    expect(baseline).toMatchObject({ status: "answered", tools: [{ args: { period: "2025" } }],
+      telemetry: { providerCalls: 0, diagnostics: { completion: "direct", comparisonPeriod: "baseline" } } });
+    expect(baseline.tables[0].rows).toHaveLength(12);
+    expect(baseline.charts[0].categories.at(-1)).toBe("2025-12");
+    expect(ai.run).not.toHaveBeenCalled();
+  });
+
+  it("completes an explicit month-by-month margin request from one provider call", async () => {
+    const ai = scripted(toolReply(toolCall("get_operating_margin_trend", { period: "2026-Q2" })));
+    const answer = success((await ask("List the month-by-month operating profit margins in Q2 2026.", ai)).result);
+    expect(answer).toMatchObject({ status: "answered", telemetry: { providerCalls: 1, requests: [expect.anything()],
+      diagnostics: { completion: "early", additionalProviderRequests: 0 } } });
+    expect(answer.tables[0].rows.map((row) => row[0])).toEqual(["2026-04", "2026-05", "2026-06"]);
+    expect(answer.charts[0].categories).toEqual(["2026-04", "2026-05", "2026-06"]);
+    expect(ai.run).toHaveBeenCalledTimes(1);
+  });
+
+  it("retains verified months but keeps truncated monthly evidence partial", async () => {
+    const tool = await prepareTool({ name: "get_operating_margin_trend", arguments: '{"period":"2026"}' }, analytics, dimensions).execute("t1");
+    tool.evidence.facts.pop();
+    tool.evidence.tables[0].rows.pop();
+    tool.evidence.charts[0].categories = tool.evidence.charts[0].categories.slice(0, -1);
+    tool.evidence.charts[0].series[0].values.pop();
+    const intent = understandQuestion("Show the monthly operating margins for 2026.", dimensions, analytics.dataset.reportingDate,
+      { anchors: [], comparison: undefined });
+    const telemetry = { providerCalls: 0, elapsedMs: 0, requests: [] };
+    expect(compose(analytics.dataset, [tool], telemetry, undefined, "if_covered", intent)).toBeUndefined();
+    const answer = compose(analytics.dataset, [tool], telemetry, undefined, "deterministic", intent);
+    expect(answer).toMatchObject({ status: "partial", reason: "invalid_synthesis" });
+    expect(answer.tables[0].rows).toHaveLength(11);
+    expect(answer.charts[0].categories).toHaveLength(11);
+    expect(renderAnswer(answer)).toContain("Incomplete evidence for Monthly operating margin.");
+  });
 
   it("finishes on verified driver evidence and preserves both signed comparison roles", async () => {
     const { contextToken, cookie } = await annualContext();

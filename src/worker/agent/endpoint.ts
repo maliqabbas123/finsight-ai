@@ -1,4 +1,4 @@
-import type { AskDiagnostics, AskError, AskErrorCode, AskTelemetry } from "../../shared/assistant";
+import type { AskAccess, AskDiagnostics, AskError, AskErrorCode, AskTelemetry } from "../../shared/assistant";
 import { DatasetUnavailableError, openAnalytics } from "../analytics";
 import { AnalyticsInputError } from "../analytics/periods";
 import { validateAnswer } from "./answer";
@@ -52,6 +52,20 @@ function sameSecret(received: string, expected: string) {
   return difference === 0;
 }
 
+export function askAccess(request: Request, env: AskEnvironment):
+  { status: "available"; ai: WorkersAiBinding; contextKey: string } | { status: Exclude<AskAccess, "available"> } {
+  const { AI, AI_ENABLED, FINSIGHT_ACCEPTANCE_KEY: operator, FINSIGHT_CONTEXT_KEY: contextKey } = env;
+  if (AI_ENABLED !== "true" || !AI || !secretConfigured(operator) || !secretConfigured(contextKey) || operator === contextKey) {
+    return { status: "ai_disabled" };
+  }
+  const url = new URL(request.url);
+  const origin = request.headers.get("Origin");
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || (origin !== null && origin !== url.origin) ||
+      request.headers.get("Sec-Fetch-Site") === "cross-site" ||
+      !sameSecret(request.headers.get("Authorization") ?? "", `Bearer ${operator}`)) return { status: "forbidden" };
+  return { status: "available", ai: AI, contextKey };
+}
+
 export async function handleAsk(request: Request, env: AskEnvironment, admit?: AskAdmission) {
   const start = performance.now();
   const elapsed = () => Math.round(performance.now() - start);
@@ -73,13 +87,8 @@ export async function handleAsk(request: Request, env: AskEnvironment, admit?: A
   }
 
   if (request.method !== "POST") return fail("method_not_allowed");
-  if (env.AI_ENABLED !== "true" || !env.AI || !secretConfigured(env.FINSIGHT_ACCEPTANCE_KEY) ||
-      !secretConfigured(env.FINSIGHT_CONTEXT_KEY) || env.FINSIGHT_ACCEPTANCE_KEY === env.FINSIGHT_CONTEXT_KEY) return fail("ai_disabled");
-  const url = new URL(request.url);
-  const origin = request.headers.get("Origin");
-  if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || (origin !== null && origin !== url.origin) ||
-      request.headers.get("Sec-Fetch-Site") === "cross-site" ||
-      !sameSecret(request.headers.get("Authorization") ?? "", `Bearer ${env.FINSIGHT_ACCEPTANCE_KEY}`)) return fail("forbidden");
+  const access = askAccess(request, env);
+  if (access.status !== "available") return fail(access.status);
 
   try {
     const input = await readAskRequest(request, clock);
@@ -96,9 +105,9 @@ export async function handleAsk(request: Request, env: AskEnvironment, admit?: A
     const analytics = await clock.run(() => openAnalytics(env.DB));
     const [dimensions, conversation] = await clock.run(() => Promise.all([
       analytics.dimensions(),
-      openConversation(env.FINSIGHT_CONTEXT_KEY!, request.headers.get("Cookie"), input.threadId, input.contextToken, analytics.dataset),
+      openConversation(access.contextKey, request.headers.get("Cookie"), input.threadId, input.contextToken, analytics.dataset),
     ]));
-    provider = createProvider(env.AI, clock);
+    provider = createProvider(access.ai, clock);
     const { answer, results } = await runTurn(input, analytics, dimensions, conversation, provider, clock, elapsed, diagnostics);
     const usable = answer.status === "answered" || answer.status === "partial" ? results : [];
     const contextToken = await clock.run(() => conversation.next(usable, answer.metrics.map(({ id }) => id)));

@@ -1,5 +1,7 @@
 import type { Dataset, Period, SourceEntity } from "./analytics";
 
+export type AskAccess = "available" | "ai_disabled" | "forbidden";
+
 export const askLimits = {
   bodyBytes: 12 * 1024, questionChars: 1000, historyMessages: 4, historyBytes: 3 * 1024,
   payloadBytes: 20 * 1024, outputBytes: 4096, completionTokens: 768,

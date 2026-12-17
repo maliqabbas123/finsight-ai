@@ -2,7 +2,7 @@ import { demo } from "../shared/demo";
 import { DatasetUnavailableError, getReadyDataset, openAnalytics } from "./analytics";
 import { AnalyticsInputError } from "./analytics/periods";
 import { parseOverviewRequest } from "./overview-request";
-import { handleAsk } from "./agent/endpoint";
+import { askAccess, handleAsk } from "./agent/endpoint";
 import type { AskEnvironment } from "./agent/endpoint";
 
 type Env = AskEnvironment;
@@ -22,7 +22,7 @@ export default {
     if (url.pathname === "/api/status") {
       try {
         const { version, digest } = await getReadyDataset(env.DB);
-        return Response.json({ status: "ready", ...demo, snapshot: { version, digest } }, { headers });
+        return Response.json({ status: "ready", ...demo, snapshot: { version, digest }, askAccess: askAccess(request, env).status }, { headers });
       } catch {
         return Response.json({ status: "dataset_unavailable" }, { status: 503, headers });
       }

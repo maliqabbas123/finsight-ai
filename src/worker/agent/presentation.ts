@@ -1,6 +1,6 @@
 import type { ComparisonInput } from "../../shared/analytics";
 import type { AssistantScope } from "../../shared/assistant";
-import { parsePeriodText, resolveComparison, resolvePeriod } from "../analytics/periods";
+import { monthBuckets, parsePeriodText, resolveComparison, resolvePeriod } from "../analytics/periods";
 import type { Conversation } from "./context";
 import { mentionedPeriods, sameDates } from "./question-periods";
 import type { Dimensions, ToolName, ToolResult } from "./tools";
@@ -36,7 +36,7 @@ export type ReportIntent = {
 
 const tables = /\b(?:tables?|tabulat\w+)\b/i;
 const charts = /\b(?:charts?|graphs?|plots?|visuali[sz]\w+)\b/i;
-const trend = /\b(?:monthly|month by month|(?:over|through) time|trend\w*)\b/i;
+const trend = /\b(?:monthly|month[- ]by[- ]month|by month|each month|(?:over|through) time|trend\w*)\b/i;
 const profit = /\b(?:profitable|profitability|profit|margins?|p\s*&\s*l|income statement|operating earnings)\b/i;
 const receivables = new Set<Domain>(["open", "overdue", "aging"]);
 const words = (text: string) => " " + text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
@@ -63,7 +63,7 @@ function selectDomains(text: string, dimensions: Dimensions): Domain[] {
   if (/\b(?:p\s*&\s*l|profit and loss|income statement)\b/i.test(text)) return ["pnl"];
   if (/\b(?:compar\w+|versus|vs\.?|year[- ]over[- ]year|year[- ]on[- ]year|yoy)\b/i.test(text) && !trend.test(text)) return ["comparison"];
   if (/\b(?:concentration|revenue share)\b|(?:%|\b(?:share|fraction|portion|percent(?:age)?))\s+of\s+(?:\w+\s+){0,2}(?:revenue|sales)\b/i.test(text)) return ["concentration"];
-  if (trend.test(text) && /\b(?:margin|operating profit)\b/i.test(text)) return ["margin"];
+  if (trend.test(text) && /\b(?:margins?|operating profit)\b/i.test(text)) return ["margin"];
   if (trend.test(text) && /\b(?:revenue|sales|turnover)\b/i.test(text)) return ["revenueTrend"];
   if (/\b(?:expenses?|spend|costs?)\b/i.test(text) && /\b(?:categor\w+|breakdown|mix|largest|biggest|top)\b/i.test(text)) return ["expenses"];
   if (/\b(?:revenue|sales)\b/i.test(text) && /\b(?:by|per|across) service lines?\b/i.test(text)) return ["serviceRevenue"];
@@ -97,7 +97,7 @@ function metricKeys(domain: Domain, text: string): readonly string[] {
   if (domain === "revenueTrend" && !trend.test(text)) return ["period-revenue"];
   const measures = [
     [/\b(?:revenue|sales|turnover)\b/i, "revenue"], [/\b(?:expenses?|costs?|spend|spending)\b/i, "expenses"],
-    [/\b(?:profit|profitable|profitability)\b(?!\s+margins?\b)/i, "profit"], [/\bmargin\b/i, "margin"],
+    [/\b(?:profit|profitable|profitability)\b(?!\s+margins?\b)/i, "profit"], [/\bmargins?\b/i, "margin"],
   ] as const;
   const keys = measures.filter(([pattern]) => pattern.test(text)).map(([, key]) => key);
   if (keys.length) {
@@ -109,8 +109,11 @@ function metricKeys(domain: Domain, text: string): readonly string[] {
 }
 
 export function comparisonRole(question: string): "target" | "baseline" | undefined {
-  const match = /^(?:please )?(?:(?:can|could) you )?(?:show (?:me )?|give me )?(?:the )?monthly operating (?:profit )?margin (?:breakdown|table|chart) (?:for|over) the (target|baseline) period (?:in|of) (?:that|the (?:last|previous)) comparison[?.]?$/i.exec(question.trim());
-  const role = match?.[1].toLowerCase();
+  const match = /^(.*) (?:for|over|during) (?:the )?(target|baseline) period(?: (?:in|of|from) (?:that|the (?:last|previous)) comparison)?[?.]?$/i.exec(question.trim());
+  // Only resolve a role directly for a standalone monthly request. Other clauses and explicit dates
+  // must still pass the normal interpretation and scope checks.
+  if (!match || !/^(?:please )?(?:(?:can|could) you )?(?:(?:show|give)(?: me)? |list |plot |chart |what (?:was|were|are) )?(?:the )?(?:(?:monthly|month[- ]by[- ]month) operating (?:profit )?margins?(?: (?:breakdown|table|chart))?|operating (?:profit )?margins? (?:by month|month[- ]by[- ]month|for each month))$/i.test(match[1])) return;
+  const role = match[2].toLowerCase();
   if (role === "target" || role === "baseline") return role;
 }
 
@@ -119,7 +122,8 @@ function mentionedDimension(text: string, entries: Dimensions["customers"]) {
   if (match.length === 1) return match[0].id;
 }
 
-export function understandQuestion(question: string, dimensions: Dimensions, reportingDate: string, conversation: Conversation): ReportIntent {
+export function understandQuestion(question: string, dimensions: Dimensions, reportingDate: string,
+  conversation: Pick<Conversation, "anchors" | "comparison">): ReportIntent {
   const clauses = splitQuestion(question, dimensions).map((text) => ({
     text, domains: selectDomains(text, dimensions), ...mentionedPeriods(text, reportingDate),
     unsupported: scopedProfitability(text, dimensions, question),
@@ -173,13 +177,14 @@ export function understandQuestion(question: string, dimensions: Dimensions, rep
           topN: domain === "concentration" ? Number(/\btop\s+(\d{1,2})\b/i.exec(text)?.[1]) ||
             (/\b(?:top|largest|biggest)\s+(?:single\s+)?(?:customer|client)\b/i.test(text) ? 1 : undefined) : undefined,
         };
+      const monthlyReport = domain === "margin" && /\bmargins?\b/i.test(text) && !tables.test(text) && !charts.test(text);
       const need = {
         domain, scope, facts: metricKeys(domain, text),
         invalidScope: invalid || mentions.length > (comparison ? 2 : 1) || (isSnapshot && !!period && !cutoff),
-        table: allTables || tables.test(text) || (domain === "margin" && /\bbreakdown\b/i.test(text)) ||
+        table: allTables || tables.test(text) || monthlyReport || (domain === "margin" && /\bbreakdown\b/i.test(text)) ||
           domain === "serviceRevenue" ||
           ((domain === "overdue" || domain === "open") && /\b(?:list|show|which)\b/i.test(text)),
-        chart: allCharts || charts.test(text),
+        chart: allCharts || charts.test(text) || monthlyReport,
       };
       const current = needs.find((existing) => existing.domain === domain &&
         JSON.stringify(existing.scope) === JSON.stringify(need.scope) && existing.invalidScope === need.invalidScope);
@@ -252,7 +257,14 @@ export function selectEvidence(need: ReportNeed, results: ToolResult[]) {
   const chart = need.chart ? evidence.charts.find(({ id }) => id === activity.id + "." + chartId) : undefined;
   const emptyList = tableId === "invoices" && evidence.facts.some(({ id, value }) => value === 0 &&
     id === activity.id + (need.domain === "overdue" ? ".overdue-count" : ".outstanding-count"));
+  const monthlyMetrics = need.domain === "margin" ? evidence.facts.filter(({ id }) => /\.margin-\d+$/.test(id)) : [];
+  const missingMonthlyValue = monthlyMetrics.some(({ value }) => value === null);
+  const expectedMonths = need.domain === "margin" && activity.status === "available" && activity.scope.period
+    ? monthBuckets(activity.scope.period).length : undefined;
+  const completeSeries = expectedMonths === undefined || (monthlyMetrics.length === expectedMonths && !missingMonthlyValue &&
+    (!table || table.rows.length === expectedMonths) && (!chart || chart.categories.length === expectedMonths));
   return { result, facts: facts.filter((fact) => fact !== undefined), table, chart,
-    complete: facts.length > 0 && facts.every((fact) => fact?.value != null) && (!need.table || !!table || emptyList) && (!need.chart || !!chart),
-    unavailable: activity.status === "unavailable" || facts.some((fact) => fact?.value === null) };
+    complete: completeSeries && facts.length > 0 && facts.every((fact) => fact?.value != null) &&
+      (!need.table || !!table || emptyList) && (!need.chart || !!chart),
+    unavailable: activity.status === "unavailable" || missingMonthlyValue || facts.some((fact) => fact?.value === null) };
 }
