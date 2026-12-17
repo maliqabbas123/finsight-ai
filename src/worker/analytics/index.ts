@@ -300,8 +300,17 @@ export async function openAnalytics(db: D1Database) {
     return result.available(data);
   }
 
+  async function dimensions() {
+    const [customers, serviceLines, expenseCategories] = await db.batch<{ id: string; label: string }>([
+      db.prepare("SELECT id, name AS label FROM customers ORDER BY id LIMIT 50"),
+      db.prepare("SELECT id, label FROM service_lines ORDER BY id LIMIT 30"),
+      db.prepare("SELECT id, label FROM expense_categories ORDER BY id LIMIT 30"),
+    ]);
+    return { customers: customers.results, serviceLines: serviceLines.results, expenseCategories: expenseCategories.results };
+  }
+
   return {
     dataset, summary, revenueTrend, expenseBreakdown, compare, profitDrivers, customerRevenue, concentration, receivables,
-    receipts, budgetVariance, marginTrend, pnl, overview,
+    receipts, budgetVariance, marginTrend, pnl, overview, dimensions,
   };
 }

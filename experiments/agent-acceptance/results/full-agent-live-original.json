@@ -1,0 +1,224 @@
+{
+  "mode": "live",
+  "maxTurns": 6,
+  "maxCalls": 16,
+  "maxWallMs": 120000,
+  "providerCalls": 5,
+  "elapsedMs": 9335,
+  "providerCallsUpperBound": 5,
+  "expected": 6,
+  "passed": 1,
+  "stopReason": "endpoint_error",
+  "turns": [
+    {
+      "id": "annual-summary",
+      "pass": true,
+      "checks": {
+        "status": true,
+        "tools": true,
+        "amounts": true,
+        "period": true,
+        "asOf": true,
+        "tables": true,
+        "rows": true
+      },
+      "elapsedMs": 3215,
+      "telemetry": {
+        "elapsedMs": 3153,
+        "providerCalls": 2,
+        "requests": [
+          {
+            "elapsedMs": 1910,
+            "usage": {
+              "promptTokens": 2266,
+              "completionTokens": 28,
+              "totalTokens": 2294,
+              "neurons": 13.482200622558594
+            }
+          },
+          {
+            "elapsedMs": 1215,
+            "usage": {
+              "promptTokens": 2899,
+              "completionTokens": 32,
+              "totalTokens": 2931,
+              "neurons": 17.10930061340332
+            }
+          }
+        ]
+      },
+      "tools": [
+        {
+          "name": "get_financial_summary",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            }
+          }
+        },
+        {
+          "name": "get_revenue_trend",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            }
+          }
+        }
+      ],
+      "figures": [
+        {
+          "id": "t1.revenue",
+          "value": 103241820,
+          "unit": "pence"
+        },
+        {
+          "id": "t1.profit",
+          "value": 38648720,
+          "unit": "pence"
+        }
+      ]
+    },
+    {
+      "id": "context-profit-drivers",
+      "pass": false,
+      "checks": {
+        "status": false,
+        "tools": true,
+        "amounts": true,
+        "period": true,
+        "asOf": true,
+        "tables": false,
+        "rows": true
+      },
+      "elapsedMs": 3118,
+      "telemetry": {
+        "elapsedMs": 3102,
+        "providerCalls": 2,
+        "requests": [
+          {
+            "elapsedMs": 1112,
+            "usage": {
+              "promptTokens": 2310,
+              "completionTokens": 43,
+              "totalTokens": 2353,
+              "neurons": 14.2701997756958
+            }
+          },
+          {
+            "elapsedMs": 1971,
+            "usage": {
+              "promptTokens": 3375,
+              "completionTokens": 39,
+              "totalTokens": 3414,
+              "neurons": 19.982099533081055
+            }
+          }
+        ]
+      },
+      "tools": [
+        {
+          "name": "compare_financial_periods",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            },
+            "baseline": {
+              "kind": "year",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "endExclusive": "2026-01-01",
+              "days": 365
+            },
+            "basis": "year-over-year"
+          }
+        },
+        {
+          "name": "analyze_profit_drivers",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            },
+            "baseline": {
+              "kind": "year",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "endExclusive": "2026-01-01",
+              "days": 365
+            },
+            "basis": "year-over-year"
+          }
+        }
+      ],
+      "figures": [
+        {
+          "id": "t1.target-revenue",
+          "value": 103241820,
+          "unit": "pence"
+        },
+        {
+          "id": "t1.target-expenses",
+          "value": 64593100,
+          "unit": "pence"
+        },
+        {
+          "id": "t1.target-profit",
+          "value": 38648720,
+          "unit": "pence"
+        },
+        {
+          "id": "t2.profit-change",
+          "value": -18563780,
+          "unit": "pence"
+        },
+        {
+          "id": "t2.driver-1",
+          "value": -5880000,
+          "unit": "pence"
+        },
+        {
+          "id": "t2.driver-2",
+          "value": -3965500,
+          "unit": "pence"
+        }
+      ]
+    },
+    {
+      "id": "monthly-follow-up",
+      "pass": false,
+      "code": "invalid_synthesis",
+      "httpStatus": 502,
+      "elapsedMs": 3001,
+      "telemetry": {
+        "elapsedMs": 2992,
+        "providerCalls": 1,
+        "requests": [
+          {
+            "elapsedMs": 2987,
+            "usage": {
+              "promptTokens": 2368,
+              "completionTokens": 129,
+              "totalTokens": 2497,
+              "neurons": 17.719600677490234
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

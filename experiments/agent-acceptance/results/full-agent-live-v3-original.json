@@ -1,0 +1,34 @@
+{
+  "mode": "live",
+  "maxTurns": 6,
+  "maxCalls": 16,
+  "maxWallMs": 120000,
+  "providerCalls": 1,
+  "elapsedMs": 12071,
+  "providerCallsUpperBound": 1,
+  "expected": 6,
+  "passed": 0,
+  "stopReason": "endpoint_error",
+  "turns": [
+    {
+      "id": "annual-summary",
+      "pass": false,
+      "code": "timeout",
+      "httpStatus": 504,
+      "elapsedMs": 12071,
+      "status": "error",
+      "tableTitles": [],
+      "telemetry": {
+        "elapsedMs": 12009,
+        "providerCalls": 1,
+        "requests": [
+          {
+            "elapsedMs": 12002
+          }
+        ]
+      },
+      "synthesisIssues": [],
+      "toolExecutions": []
+    }
+  ]
+}

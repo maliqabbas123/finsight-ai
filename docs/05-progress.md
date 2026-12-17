@@ -1,6 +1,6 @@
 # 05 · Progress and release prerequisites
 
-**Status as of December 16, 2026.** **M2 is complete and M3 is ready to begin locally.** Hosted verification remains pending.
+**Status as of December 17, 2026.** **M3 is complete.** The final genuine full-agent run passed all six original acceptance scenarios with HTTP 200 on every turn. M4 frontend implementation is ready to begin. [Final acceptance report](../experiments/agent-acceptance/results/full-agent-live-v5-original.json)
 
 ## Verified evidence
 
@@ -12,6 +12,15 @@
 | Specification | Reviewed official technical documentation and calculated the proposed palette's contrast. |
 | M1 local verification | Lint and strict TypeScript checking passed. All nine fixture tests and three integration tests passed. The Vite production build and Wrangler Worker dry-run build passed. |
 | M2 local verification | Lint and strict TypeScript checking passed. All 17 unit and fixture tests and 15 real local D1 integration tests passed, including the M1 regression suites. The Vite production build and Wrangler Worker dry-run build passed. |
+| M3 local verification | Lint and strict TypeScript checking passed. All 24 unit and fixture tests and 25 local D1 integration tests passed. The integration suite uses a scripted Workers AI binding for M3. The Vite production build and Wrangler Worker dry-run build passed. |
+| First genuine full-agent run | **1 of 6 passed**, 3 attempted, 5 provider requests, **9.335 seconds**, approximately **82.56 neurons**. Dataset readiness was confirmed. |
+| M3 synthesis regression verification | All 24 unit and fixture tests and 33 local D1 integration tests passed, including eight new regression cases with mocked inference. Lint, strict TypeScript, Vite production build and both Wrangler dry-run configurations passed. |
+| Second genuine full-agent run | **3 of 6 passed**, all 6 completed with HTTP 200. **10 provider requests**, **23.286 seconds**, approximately **173.57 neurons**. |
+| M3 scope and capability regression verification | 31 unit and fixture tests and 60 local D1 integration tests passed, including 7 new period tests and 27 new D1 cases using mocked inference. Lint, strict TypeScript, Vite production build, both Wrangler dry-run builds and the offline acceptance plan passed. |
+| Third genuine full-agent run | **0 of 6 passed**, one attempted. The first provider request timed out before tool execution. **12.071 seconds**, usage unavailable. |
+| Fourth genuine full-agent run | **4 of 6 passed**, five attempted. **8 provider requests**, **27.345 seconds**, **140.53 reported neurons** plus any unreported consumption from the timed-out request. |
+| M3 early completion verification | 32 unit and fixture tests and 70 local D1 integration tests passed, including one new provider-timer case and ten new D1 cases. Lint, strict TypeScript, Vite production build, both Wrangler dry-run builds and the offline acceptance plan passed. |
+| Final genuine full-agent run | **6 of 6 passed**, all six completed with HTTP 200. **4 provider requests**, **7.013 seconds**, **59.97 reported neurons**, zero additional synthesis calls. |
 
 Keep the [original live report](../experiments/workers-ai/results/glm-live-original.json) and [separate offline rescore](../experiments/workers-ai/results/glm-offline-rescore.json) unchanged. The [experiment README](../experiments/workers-ai/README.md) documents its sample, measurements and reproduction. The results support approval of GLM-4.7-Flash for V1 and demonstrate tool selection, argument generation, multi-tool use, context, numeric grounding, clarification and rejection of the tested injection. They leave repeatability, application performance, real accounting data and broader attack resistance unverified.
 
@@ -21,8 +30,8 @@ Keep the [original live report](../experiments/workers-ai/results/glm-live-origi
 | --- | --- | --- |
 | M1 · Foundation and ingestion | Complete | One-package scaffold, pinned lockfile, deterministic export, migration and reconciled local D1 import |
 | M2 · Shared analytics | Complete | All twelve domains, typed Overview API and deterministic local D1 reconciliation |
-| M3 · Agent and API | Ready | Real transport adapter and mocked end-to-end tool execution |
-| M4 · Workspaces | Pending M3 | Ask FinSight report UI and Financial Overview |
+| M3 · Agent and API | Complete | Run 5 passed all original live acceptance assertions. |
+| M4 · Workspaces | Ready to start | Ask FinSight report UI and Financial Overview use the verified local API contracts. |
 | M5 · Integration and review | Pending M4 | Durable quotas, visual/accessibility checks and production build |
 | M6 · Hosted release | Pending M5 and owner authorization | Existing-account setup, hosted acceptance, rollback and closeout |
 
@@ -31,12 +40,12 @@ Keep the [original live report](../experiments/workers-ai/results/glm-live-origi
 | Item | Decision or open dependency |
 | --- | --- |
 | Hosting | One Worker with static assets and D1 is the selected baseline. Confirm the existing Cloudflare account, its plan and remaining allowances, and choose between its `workers.dev` hostname and a domain already available to the owner. |
-| Provider interface | Use the tested Chat Completions REST contract. Production needs an account-scoped Workers AI token in Worker secrets. Native binding remains a future option if token management becomes a deployment issue. |
+| Provider interface | M3 uses the Workers AI binding per the approved task. The saved REST feasibility result predates this adapter. Only the acceptance Wrangler environment defines a remote AI binding. |
 | Accounting assumptions | Fixed reporting date is 31 December 2026. V1 models accrual flows and received-payment allocations on synthetic GBP data. The M1 generator and release manifest define the seeded narratives and control totals. |
 | Partial periods and budget | Custom ranges work for actuals. A monthly budget alone cannot establish a valid partial-month target. Present budget as unavailable and offer the whole-month range. |
 | Quotas | Adopt the proposed conservative starting caps for implementation. Confirm account-wide neuron headroom and adjust caps against hosted app usage before enabling public AI. The pre-application inference fixture is smaller than the planned tool catalog and context. |
 | Deploy and recovery | Create D1 and a Turnstile widget only when authorized, set host/action, provide secrets, and verify the expected rollback and AI-off workflow. Confirm the deployment identity has the required access. |
-| Repository state | M1 is committed locally as `14fc224` on `main`. The M2 staging attempt failed at `.git/index.lock` because Git metadata is mounted read-only in this workspace. M2 files are ready to commit from a writable checkout. |
+| Repository state | M2 is committed locally as `b748069` on `main`. M3 staging failed at `.git/index.lock` because Git metadata is read-only in this workspace. |
 
 ## M1 ledger and reconciliation
 
@@ -73,7 +82,7 @@ Receivables at 31 December 2026 were **£108,832.61**, of which **£48,949.34** 
 - **Free-tier headroom is shared.** The app caps admitted turns and attempts, while actual neuron use depends on payload and response. Check the existing account's plan and DocFlow AI or other workloads. Keep AI off until the zero-additional-cost launch gate is satisfied. Availability remains limited during quota exhaustion.
 - **Free Worker CPU is tight.** The M2 local results include query plans, but hosted CPU is unmeasured. Profile large legal responses on the hosted Worker with limits in force. Reduce payloads and query work if needed before seeking any plan change.
 - **The public AI route stays abuse-sensitive.** Browser cookies are not proof of identity and the tested injection is narrow. Require Turnstile and atomic global plus visitor quotas before public inference. Keep tool permissions and financial claims constrained even if the model follows a malicious instruction.
-- **Hosted evidence is pending.** The saved feasibility trial used tiny USD fixtures and three tools. The GBP analytics layer now has local verification. The agent's richer tool set, UI accessibility and public deployment still require their own verification. The release gates in the [implementation plan](04-implementation-plan.md) are prospective.
+- **Hosted evidence is pending.** The saved feasibility trial used tiny USD fixtures and three tools. The GBP agent has mocked inference and real local D1 verification. Genuine full-agent behavior, UI accessibility and public deployment still require verification. The release gates in the [implementation plan](04-implementation-plan.md) are prospective.
 
 ## M2 analytics and D1 cross-check
 
@@ -94,4 +103,89 @@ The D1 integration suite also uses an independently specified small ledger to ve
 
 Receivables use the demo's invoice and allocation model and exclude accounting adjustments listed in the [calculation policy](01-requirements.md#calculation-policy). Service and customer filters support focused revenue analysis. Operating profit uses company expenses because the ledger has no customer or service cost allocation. The integration suite uses the Worker handler and real socket-free D1. Interactive Wrangler and hosted performance remain unverified.
 
-There is no local blocker to M3. Public AI release still depends on verified free-tier headroom, hosted controls and genuine application acceptance.
+## M3 agent verification and remaining gates
+
+- **Architecture.** `POST /api/ask` validates bounded JSON and runs a maximum of four provider calls, three tool rounds and four tool executions inside a 30-second deadline. Individual inference calls are bounded to 12 seconds and 768 completion tokens. All 13 allowlisted tools reuse the M2 analytics layer. Full-batch validation precedes financial queries.
+- **Grounding.** The Worker matches eligible tool evidence to recognizable analytical requirements and resolves intervals, cutoffs and dimensions separately. It assembles requested visuals across the registered domains and returns as soon as a validated tool batch covers all independently confirmed requirements. Incomplete or ambiguous questions may need another tool round or model selection. After a provider interruption, useful tool evidence can still support a scoped answer or a partial report inside the turn deadline. Dates, filters, sources, formulas and unavailable figures are visible. Profit drivers report contributions. Requests for profitability by customer or service line identify the cost-allocation gap. Mixed requests return verified supported analysis with an explicit limitation.
+- **Context.** A server-signed envelope binds a bounded set of verified scopes to the visitor, thread and dataset version. Tokens expire within 24 hours. An explicit standalone monthly margin request for either side of a prior comparison resolves against signed target and baseline dates and executes a fresh D1 analytics query directly. Without a verified comparison, that request returns a period clarification. Other follow-ups use the scoped model prompt and perform fresh financial queries. Tests reject tampered, expired, cross-thread and cross-visitor envelopes, as well as client tool results.
+- **Measured locally.** With mocked inference and actual D1, the annual answer returned **£386,487.20 operating profit for 2026**. The follow-up comparison returned **−£185,637.80**. Compound and sequential tool execution, invoice aging, rankings, missing budgets, response grounding and API gating were exercised. M1 and M2 tests stayed green.
+- **Public security.** M3 is disabled by default and the acceptance route requires loopback and the operator key. The Turnstile and durable quota hook is tested with a simulated rejection. Public Siteverify, a Secure visitor cookie, atomic D1 quotas, hosted performance and cost verification remain release gates. The M4 UI can use the typed contract and mocked turns.
+
+### First genuine full-agent acceptance and local follow-up
+
+The original report was reviewed for credentials and sensitive payloads and preserved byte-for-byte. Its SHA-256 is `a857268e380b801e1396e5b07470226677f554d54b863e2fa93fdfe2a1a59a27`. [Original full-agent acceptance report](../experiments/agent-acceptance/results/full-agent-live-original.json)
+
+| Turn | Original result |
+| --- | --- |
+| Annual summary | Passed all checks. Two provider calls, 3.215 seconds. |
+| Contextual profit drivers | Scope and financial checks passed, including 2026 versus 2025 and **−£185,637.80** operating profit change. Status and required table checks failed. Two provider calls, 3.118 seconds. |
+| Monthly operating margin | HTTP **502 `invalid_synthesis`** after one provider call and 3.001 seconds. The runner stopped. |
+| Concentration with budget variance, overdue invoices with aging, unsupported profitability | Unattempted. |
+
+The profit-driver figures match the old synthesis fallback exactly. That branch returned `partial` and discarded all chart and table references, accounting for both failed checks. The adapter had successfully executed both comparison tools. The saved diagnostic data does not identify which synthesis validation failed. A separate confirmed gap was that even a valid selection could omit an explicitly requested visual by leaving its ID out.
+
+The monthly turn had no executed financial tool. In the original code, one provider request followed by `invalid_synthesis` is consistent with a parsed final response whose contents failed report assembly. The saved report cannot distinguish invalid JSON, an invalid selection shape or unsupported references, or establish why the model finalized before selecting a tool. The second turn recorded the correct target and baseline separately. There is no evidence that they were swapped on the third turn. The fixed path queries the signed role directly for the supported standalone request, removing dependence on a tool selection for that case.
+
+The regression cases replayed the relevant conditions with mocked provider outputs and the original local D1 dataset. They verified the reconciled driver table, exact January and December 2026 monthly rows, explicit 2025 baseline resolution, safe clarification for forged context, a partial response when driver evidence is absent or from the wrong scope, and sanitized failure categories for premature tool-free finals. The runner now records endpoint status, result status, returned table titles, synthesis categories and actual tool outcomes. Its financial acceptance checks retain the original requirements.
+
+`npm run check`, `npm run test:d1`, `npm run build`, the acceptance-environment Worker dry run and `npm run agent:acceptance -- --plan` passed. All eight original mocked feasibility scenarios, seven safeguards and three scorer regressions also passed. The saved feasibility reports and the ledger retain their original hashes.
+
+### Second genuine full-agent acceptance and local follow-up
+
+The original second report was reviewed for credentials and sensitive payloads and preserved byte-for-byte. Its SHA-256 is `faadcdad167bdd0a677dc504a7df64e59e92a5886e4f190bb1b68890ea8dd7c5`. All six turns returned HTTP 200. [Original second full-agent acceptance report](../experiments/agent-acceptance/results/full-agent-live-v2-original.json)
+
+| Scenario | Original result |
+| --- | --- |
+| Annual financial summary | Passed. |
+| Contextual profit drivers | Passed. The deterministic driver report was complete despite an `invalid_plan` diagnostic. |
+| Monthly operating margin follow-up | Passed. Used the signed comparison target and zero inference calls. |
+| Customer concentration and expense budget variance | Concentration used calendar 2026 and returned **2,725 basis points**. The requested January 2025 through December 2026 range yields **3,015 basis points**. Expense budget variance was correct at **−7,745,100 pence**. The old endpoint marked the combined report answered. |
+| Overdue invoices and receivables aging | Both tools ran at the correct cutoff. The overdue balance was **4,894,934 pence**. `invalid_plan` triggered a partial response that omitted both required tables. |
+| Customer profitability | The request triggered customer revenue and company profitability tools. `invalid_plan` triggered partial reporting of unrelated figures. |
+
+The concentration call passed argument validation because 2026 is a valid period; the old assembly had no independent scope requirement for that concentration clause. The receivables fallback retained figures and dropped all visuals because deterministic recovery covered only profit drivers and monthly margin. The named-customer capability guard missed the phrase “how profitable”. All three `invalid_plan` diagnostics mean parsed JSON failed the response schema. The preserved report contains no model response content, so the rejected fields and reasons the model chose its tools remain unknown.
+
+The Worker now checks identifiable analytical clauses independently. It corrects a uniquely resolved date or ranking argument on an already valid read-only tool call and excludes mismatched evidence from assembly and signed context. Missing clauses stay partial. The application attaches scope-matched charts and tables from executed results, with nullable values preserved, and prefers a status-only model completion. A scoped profitability request returns `unsupported` before inference when it stands alone. Mixed requests show the supported portion and explain the cost-allocation gap. The runner reports sanitized schema categories, unknown references, scope mismatches and corrections, missing evidence, and capability failures. The original acceptance assertions and budgets are intact.
+
+Mocked replays with real D1 passed the three original failures. Additional cases exercised alternative date phrasing, duplicate requests for the same tool across distinct periods, absent receivables evidence, customer and service profitability paraphrases, mixed questions, and deterministic chart and table assembly across all approved domains. The original eight mocked feasibility scenarios, seven safeguards and three scorer regressions passed again. The synthetic ledger and original feasibility evidence retain their hashes.
+
+The language checks cover recognizable scopes and capabilities. Broader paraphrase coverage and reliability still require further verification.
+
+### Third and fourth genuine full-agent runs
+
+Both reports were reviewed for credentials and sensitive payloads and preserved byte-for-byte. Run 3 SHA-256 is `c1d58ef62cb3e66c55048d8feea360a2267128a1b6fcb1c30fa12495bbac44bb`. Run 4 SHA-256 is `e32764d13e6138e05cda135c0849e2ca7b9b23519e5d2342daf6dccea98a1798`. [Original third report](../experiments/agent-acceptance/results/full-agent-live-v3-original.json), [Original fourth report](../experiments/agent-acceptance/results/full-agent-live-v4-original.json)
+
+- **Run 3.** The first annual-summary provider request exceeded the 12-second deadline before any tool ran. The endpoint returned HTTP 504 and the runner stopped after **12.071 seconds** and one dispatched request. No provider usage was reported.
+- **Run 4.** Annual summary, contextual profit drivers, the signed monthly follow-up and compound concentration with budget variance passed. All three LLM-backed successes recorded `invalid_json` on the second inference request and used deterministic report assembly. The monthly follow-up used zero inference calls. For overdue invoices and aging, both tools completed at the correct 31 December 2026 cutoff. The second provider call timed out after the report evidence was available, and the endpoint returned HTTP 504. Unsupported profitability was unattempted. The runner recorded eight dispatches and **27.345 seconds**. It reported **140.53 neurons** from responses with usage data. The timed-out request's consumption is unknown.
+
+### Early completion and recovery
+
+After a validated tool batch, the Worker uses the same report assembly and coverage checks to decide whether the facts, scope, and required tables or charts are complete. It returns that report without another inference request. Incomplete evidence, ambiguous scope or unresolved detail can still require the next tool round or a model selection. The signed context continues to derive from eligible executed tools. A timed-out or failed provider call after useful tool results now yields a deterministic report when possible. Incomplete responses stay partial, and a timeout with no useful data retains HTTP 504. Recovery remains subject to the 30-second turn deadline and the existing admission and inference limits.
+
+The acceptance runner records the completion path, additional dispatched requests and a sanitized interruption code when failure follows tool execution. It counts a timed-out dispatch as a provider attempt without assigning an unknown token or neuron value. A timed-out upstream request may still consume allowance. The admission hook remains before inference, and the existing four-request per-turn cap stays in force for future durable quota enforcement.
+
+The six-scenario replay passed the original acceptance checks with **four mocked dispatches** against real D1. The replay used Run 4's first tool batches. Each of the four LLM-backed turns used one request. The signed monthly follow-up and standalone unsupported profitability each used zero.
+
+### Final genuine acceptance and M3 closeout
+
+Run 5 passed all six original assertions with HTTP 200 on every turn, using the loopback acceptance Worker, local D1 and the live GLM-4.7-Flash binding. The report was checked for credentials and sensitive payloads and archived byte-for-byte. Its SHA-256 is `3a195149a4a7a647ee04c54f56fd9408cb9f93b761a6e925449dfc76ac0ddbe8`. [Archived Run 5 report](../experiments/agent-acceptance/results/full-agent-live-v5-original.json)
+
+| Scenario | Result | Provider requests | Runner latency |
+| --- | --- | ---: | ---: |
+| Annual financial summary | Passed | 1 | 2,983 ms |
+| Contextual profit drivers | Passed | 1 | 1,971 ms |
+| Signed monthly margin follow-up | Passed | 0 | 16 ms |
+| Customer concentration and budget variance | Passed | 1 | 735 ms |
+| Overdue invoices and receivables aging | Passed | 1 | 1,297 ms |
+| Unsupported customer profitability | Passed | 0 | 9 ms |
+
+The runner recorded **7.013 seconds** total and **59.97 neurons** across four provider requests. Mean per-turn wall time was **1.17 seconds** across all six turns and **1.75 seconds** across the four LLM-backed turns. All four returned as soon as the first tool batch provided sufficient evidence. No additional synthesis calls were recorded.
+
+Compared with Run 2 on the same six scenarios, total runtime fell from **23.286 to 7.013 seconds** (69.9%), provider requests from **10 to 4** (60%), and reported neurons from **173.57 to 59.97** (65.5%). Acceptance rose from **3/6 to 6/6**. [Archived Run 2 report](../experiments/agent-acceptance/results/full-agent-live-v2-original.json)
+
+**Remaining limitations.** These measurements describe six sequential turns against the synthetic ledger. Hosted latency and throughput, broader question coverage, and provider repeatability remain unverified. A first-request provider stall can still return a timeout. Public use remains gated on Turnstile, durable quotas, a secure visitor cookie, and hosted allowance and resource checks.
+
+### M4 handoff
+
+- Build the shared shell and the Ask FinSight and Financial Overview workspaces using the existing routes and contracts. Use `GET /api/status` for dataset readiness and render verified metrics, charts, tables, and provenance from API responses. [Workspace design](02-ui-ux.md), [M4 acceptance criteria](04-implementation-plan.md), [Assistant contract](../src/shared/assistant.ts), [Overview contract](../src/shared/analytics.ts)
+- Verify the UI against local D1 with scripted provider responses. Cover answered, partial, clarification and unsupported outcomes, along with disabled, quota, timeout and retry states. Preserve the thread ID, visitor cookie and signed context token across follow-ups, and start fresh context for a new conversation. [Local setup and Ask API](../README.md#ask-finsight)

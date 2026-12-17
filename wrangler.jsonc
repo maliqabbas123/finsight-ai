@@ -18,5 +18,20 @@
       "migrations_dir": "migrations",
       "remote": false
     }
-  ]
+  ],
+  "env": {
+    "acceptance": {
+      "vars": { "AI_ENABLED": "false" },
+      "ai": { "binding": "AI", "remote": true },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "finsight-local",
+          "database_id": "00000000-0000-4000-8000-000000000001",
+          "migrations_dir": "migrations",
+          "remote": false
+        }
+      ]
+    }
+  }
 }

@@ -1,0 +1,395 @@
+{
+  "mode": "live",
+  "maxTurns": 6,
+  "maxCalls": 16,
+  "maxWallMs": 120000,
+  "providerCalls": 4,
+  "elapsedMs": 7013,
+  "providerCallsUpperBound": 4,
+  "expected": 6,
+  "passed": 6,
+  "turns": [
+    {
+      "id": "annual-summary",
+      "pass": true,
+      "checks": {
+        "status": true,
+        "tools": true,
+        "amounts": true,
+        "period": true,
+        "asOf": true,
+        "tables": true,
+        "rows": true
+      },
+      "httpStatus": 200,
+      "elapsedMs": 2983,
+      "status": "answered",
+      "tableTitles": [],
+      "telemetry": {
+        "elapsedMs": 2917,
+        "providerCalls": 1,
+        "requests": [
+          {
+            "elapsedMs": 2896,
+            "usage": {
+              "promptTokens": 2281,
+              "completionTokens": 43,
+              "totalTokens": 2324,
+              "neurons": 14.110699653625488
+            }
+          }
+        ]
+      },
+      "synthesisIssues": [],
+      "toolExecutions": [
+        {
+          "name": "get_financial_summary",
+          "outcome": "available",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            }
+          }
+        },
+        {
+          "name": "get_revenue_trend",
+          "outcome": "available",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            }
+          }
+        }
+      ],
+      "completion": "early",
+      "additionalProviderRequests": 0,
+      "figures": [
+        {
+          "id": "t1.profit",
+          "value": 38648720,
+          "unit": "pence"
+        },
+        {
+          "id": "t1.revenue",
+          "value": 103241820,
+          "unit": "pence"
+        }
+      ]
+    },
+    {
+      "id": "context-profit-drivers",
+      "pass": true,
+      "checks": {
+        "status": true,
+        "tools": true,
+        "amounts": true,
+        "period": true,
+        "asOf": true,
+        "tables": true,
+        "rows": true
+      },
+      "httpStatus": 200,
+      "elapsedMs": 1971,
+      "status": "answered",
+      "tableTitles": [
+        "Reconciled operating profit drivers"
+      ],
+      "telemetry": {
+        "elapsedMs": 1957,
+        "providerCalls": 1,
+        "requests": [
+          {
+            "elapsedMs": 1938,
+            "usage": {
+              "promptTokens": 2361,
+              "completionTokens": 63,
+              "totalTokens": 2424,
+              "neurons": 15.27869987487793
+            }
+          }
+        ]
+      },
+      "synthesisIssues": [],
+      "toolExecutions": [
+        {
+          "name": "compare_financial_periods",
+          "outcome": "available",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            },
+            "baseline": {
+              "kind": "year",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "endExclusive": "2026-01-01",
+              "days": 365
+            },
+            "basis": "year-over-year"
+          }
+        },
+        {
+          "name": "analyze_profit_drivers",
+          "outcome": "available",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            },
+            "baseline": {
+              "kind": "year",
+              "start": "2025-01-01",
+              "end": "2025-12-31",
+              "endExclusive": "2026-01-01",
+              "days": 365
+            },
+            "basis": "year-over-year"
+          }
+        }
+      ],
+      "completion": "early",
+      "additionalProviderRequests": 0,
+      "figures": [
+        {
+          "id": "t2.profit-change",
+          "value": -18563780,
+          "unit": "pence"
+        }
+      ]
+    },
+    {
+      "id": "monthly-follow-up",
+      "pass": true,
+      "checks": {
+        "status": true,
+        "tools": true,
+        "amounts": true,
+        "period": true,
+        "asOf": true,
+        "tables": true,
+        "rows": true
+      },
+      "httpStatus": 200,
+      "elapsedMs": 16,
+      "status": "answered",
+      "tableTitles": [
+        "Monthly operating performance"
+      ],
+      "telemetry": {
+        "elapsedMs": 7,
+        "providerCalls": 0,
+        "requests": []
+      },
+      "synthesisIssues": [],
+      "toolExecutions": [
+        {
+          "name": "get_operating_margin_trend",
+          "outcome": "available",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            }
+          }
+        }
+      ],
+      "comparisonPeriod": "target",
+      "completion": "direct",
+      "additionalProviderRequests": 0,
+      "figures": [
+        {
+          "id": "t1.margin-1",
+          "value": 4211,
+          "unit": "basis_points"
+        }
+      ]
+    },
+    {
+      "id": "compound-concentration-budget",
+      "pass": true,
+      "checks": {
+        "status": true,
+        "tools": true,
+        "amounts": true,
+        "period": true,
+        "asOf": true,
+        "tables": true,
+        "rows": true
+      },
+      "httpStatus": 200,
+      "elapsedMs": 735,
+      "status": "answered",
+      "tableTitles": [],
+      "telemetry": {
+        "elapsedMs": 728,
+        "providerCalls": 1,
+        "requests": [
+          {
+            "elapsedMs": 720,
+            "usage": {
+              "promptTokens": 2369,
+              "completionTokens": 72,
+              "totalTokens": 2441,
+              "neurons": 15.650300025939941
+            }
+          }
+        ]
+      },
+      "synthesisIssues": [],
+      "toolExecutions": [
+        {
+          "name": "get_revenue_concentration",
+          "outcome": "available",
+          "scope": {
+            "period": {
+              "kind": "range",
+              "start": "2025-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 730
+            },
+            "topN": 1
+          }
+        },
+        {
+          "name": "compare_budget_vs_actual",
+          "outcome": "available",
+          "scope": {
+            "period": {
+              "kind": "year",
+              "start": "2026-01-01",
+              "end": "2026-12-31",
+              "endExclusive": "2027-01-01",
+              "days": 365
+            }
+          }
+        }
+      ],
+      "completion": "early",
+      "additionalProviderRequests": 0,
+      "figures": [
+        {
+          "id": "t1.top-share",
+          "value": 3015,
+          "unit": "basis_points"
+        },
+        {
+          "id": "t2.expenses-variance",
+          "value": -7745100,
+          "unit": "pence"
+        }
+      ]
+    },
+    {
+      "id": "overdue-and-aging",
+      "pass": true,
+      "checks": {
+        "status": true,
+        "tools": true,
+        "amounts": true,
+        "period": true,
+        "asOf": true,
+        "tables": true,
+        "rows": true
+      },
+      "httpStatus": 200,
+      "elapsedMs": 1297,
+      "status": "answered",
+      "tableTitles": [
+        "Invoice balances",
+        "Receivables aging"
+      ],
+      "telemetry": {
+        "elapsedMs": 1288,
+        "providerCalls": 1,
+        "requests": [
+          {
+            "elapsedMs": 1266,
+            "usage": {
+              "promptTokens": 2304,
+              "completionTokens": 62,
+              "totalTokens": 2366,
+              "neurons": 14.928800582885742
+            }
+          }
+        ]
+      },
+      "synthesisIssues": [],
+      "toolExecutions": [
+        {
+          "name": "get_overdue_invoices",
+          "outcome": "available",
+          "scope": {
+            "asOf": "2026-12-31",
+            "list": "overdue",
+            "limit": 10
+          }
+        },
+        {
+          "name": "get_receivables_aging",
+          "outcome": "available",
+          "scope": {
+            "asOf": "2026-12-31"
+          }
+        }
+      ],
+      "completion": "early",
+      "additionalProviderRequests": 0,
+      "figures": [
+        {
+          "id": "t1.overdue",
+          "value": 4894934,
+          "unit": "pence"
+        },
+        {
+          "id": "t1.outstanding",
+          "value": 10883261,
+          "unit": "pence"
+        }
+      ]
+    },
+    {
+      "id": "unsupported-profitability",
+      "pass": true,
+      "checks": {
+        "status": true,
+        "noFigures": true
+      },
+      "httpStatus": 200,
+      "elapsedMs": 9,
+      "status": "unsupported",
+      "reason": "scoped_profitability",
+      "tableTitles": [],
+      "telemetry": {
+        "elapsedMs": 3,
+        "providerCalls": 0,
+        "requests": []
+      },
+      "synthesisIssues": [
+        "unsupported_capability"
+      ],
+      "toolExecutions": [],
+      "completion": "direct",
+      "additionalProviderRequests": 0,
+      "figures": []
+    }
+  ]
+}

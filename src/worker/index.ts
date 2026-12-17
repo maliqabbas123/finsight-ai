@@ -2,14 +2,17 @@ import { demo } from "../shared/demo";
 import { DatasetUnavailableError, getReadyDataset, openAnalytics } from "./analytics";
 import { AnalyticsInputError } from "./analytics/periods";
 import { parseOverviewRequest } from "./overview-request";
+import { handleAsk } from "./agent/endpoint";
+import type { AskEnvironment } from "./agent/endpoint";
 
-type Env = { DB: D1Database; AI_ENABLED?: string };
+type Env = AskEnvironment;
 
 const headers = { "Cache-Control": "no-store" };
 
 export default {
   async fetch(request: Request, env: Env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/ask") return handleAsk(request, env);
     if (url.pathname !== "/api/status" && url.pathname !== "/api/overview") {
       return Response.json({ error: "not_found" }, { status: 404, headers });
     }

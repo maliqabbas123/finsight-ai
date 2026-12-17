@@ -1,4 +1,4 @@
-import type { ComparisonInput, ComparisonScope, Dataset, MonthBucket, Period, PeriodInput } from "../../shared/analytics";
+import type { ComparisonInput, ComparisonScope, Dataset, MonthBucket, Period, PeriodInput, RelativePreset } from "../../shared/analytics";
 
 export class AnalyticsInputError extends Error {
   readonly name = "AnalyticsInputError";
@@ -91,6 +91,33 @@ export function resolvePeriod(input: PeriodInput, reportingDate: string): Period
 }
 
 const dateParts = (date: string) => date.split("-").map(Number);
+
+const relativePresets = new Set<string>([
+  "today", "year-to-date", "this-month", "last-month", "this-quarter", "last-quarter", "this-year", "last-year",
+]);
+
+export function parsePeriodText(text: string): PeriodInput {
+  if (relativePresets.has(text)) return { kind: "relative", preset: text as RelativePreset };
+  const recent = /^last-([1-9][0-9]?)-months$/.exec(text);
+  if (recent && recent[0] === text) return { kind: "last-months", count: Number(recent[1]) };
+  const range = /^([0-9-]{10})\.\.([0-9-]{10})$/.exec(text);
+  if (range && range[0] === text) return { kind: "range", start: range[1], end: range[2] };
+  const calendar = /^([0-9]{4})(?:-(?:Q([1-4])|([0-9]{2})))?$/.exec(text);
+  if (!calendar || calendar[0] !== text) {
+    throw new AnalyticsInputError("Invalid period. Use YYYY, YYYY-Qn, YYYY-MM, YYYY-MM-DD..YYYY-MM-DD, or a relative preset.");
+  }
+  const [, year, quarter, month] = calendar;
+  if (quarter) return { kind: "quarter", year: Number(year), quarter: Number(quarter) };
+  if (month) return { kind: "month", year: Number(year), month: Number(month) };
+  return { kind: "year", year: Number(year) };
+}
+
+export function periodText(period: Period): string {
+  if (period.kind === "month") return period.start.slice(0, 7);
+  if (period.kind === "year") return period.start.slice(0, 4);
+  if (period.kind === "quarter") return `${period.start.slice(0, 4)}-Q${Math.ceil(Number(period.start.slice(5, 7)) / 3)}`;
+  return `${period.start}..${period.end}`;
+}
 
 export function resolveComparison(period: Period, input: ComparisonInput, reportingDate: string): ComparisonScope {
   const [year, month] = dateParts(period.start);
