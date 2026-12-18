@@ -42,6 +42,23 @@ it("shows the empty Ask composition and blocks a prefilled draft while AI is dis
   }
 });
 
+it("keeps a public draft editable while verification blocks Send", () => {
+  vi.stubGlobal("window", { location: { search: "?question=Show+monthly+revenue." } });
+  try {
+    const html = renderToStaticMarkup(createElement(Ask, {
+      shell: (_, body) => body, availability: "available",
+      challenge: { siteKey: "0xsyntheticWidgetKeyForTests", action: "ask_finsight" },
+    }));
+    expect(html).toContain('<p role="status">Checking browser verification…</p>');
+    expect(html).toContain(">Show monthly revenue.</textarea>");
+    expect(html).not.toMatch(/<textarea[^>]+(?:disabled|readonly)=""/i);
+    expect(html).toMatch(/<button class="send-button"[^>]+disabled=""/);
+    expect(html).not.toContain("Analysing the ledger");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("retains the full history button name and separates history from the active composer", () => {
   const question = "Show the monthly operating profit and invoiced revenue by month for the full reporting year of 2026.";
   const thread = { id: "local-history", turns: [{ question, mock: true, answer: {

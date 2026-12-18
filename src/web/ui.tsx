@@ -21,16 +21,17 @@ export function Notice({ children, title, action }: { children?: ReactNode; titl
   return <div className="notice" role="status"><CircleAlert size={18} aria-hidden /><div><strong>{title}</strong>{children && <p>{children}</p>}</div>{action}</div>;
 }
 
-export type Column = { label: string; numeric?: boolean };
+export type Column = { label: string; numeric?: boolean; period?: boolean };
 export function ValueTable({ label, columns, rows }: { label: string; columns: Column[]; rows: ReactNode[][] }) {
   if (!rows.length) return <p className="empty-data">No rows for this scope.</p>;
+  const classes = columns.map(({ numeric, period }) => numeric ? "numeric" : period ? "period-column" : undefined);
   return <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
     <table>
       <caption className="sr-only">{label}</caption>
-      <thead><tr>{columns.map((column, index) => <th key={index} scope="col" className={column.numeric ? "numeric" : undefined}>{column.label}</th>)}</tr></thead>
+      <thead><tr>{columns.map((column, index) => <th key={index} scope="col" className={classes[index]}>{column.label}</th>)}</tr></thead>
       <tbody>{rows.map((row, i) => <tr key={i}>{row.map((cell, j) => j === 0
-        ? <th key={j} scope="row" className={columns[j]?.numeric ? "numeric" : undefined}>{cell}</th>
-        : <td key={j} className={columns[j]?.numeric ? "numeric" : undefined}>{cell}</td>)}</tr>)}</tbody>
+        ? <th key={j} scope="row" className={classes[j]}>{cell}</th>
+        : <td key={j} className={classes[j]}>{cell}</td>)}</tr>)}</tbody>
     </table>
   </div>;
 }

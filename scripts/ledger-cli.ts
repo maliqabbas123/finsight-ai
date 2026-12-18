@@ -14,34 +14,41 @@ const run = promisify(execFile);
 const require = createRequire(import.meta.url);
 const wrangler = join(dirname(require.resolve("wrangler/package.json")), "bin", "wrangler.js");
 
-const execute: Execute = async (statements) => {
-  const temp = await mkdtemp(join(tmpdir(), "finsight-import-"));
-  try {
-    const sql = join(temp, "ledger.sql");
-    await writeFile(sql, statements.map((statement) => `${statement};`).join("\n"));
-    const log = join(".wrangler", "logs");
-    await mkdir(log, { recursive: true });
-    const { stdout } = await run(process.execPath, [wrangler, "d1", "execute", "DB", "--local", "--json", "--file", sql], {
-      env: { ...process.env, WRANGLER_SEND_METRICS: "false", WRANGLER_LOG_PATH: log },
-      maxBuffer: 8 * 1024 * 1024,
-      timeout: 90_000,
-    });
-    const responses: Array<{ success: boolean; results: SqlRow[] }> = JSON.parse(stdout);
-    if (!Array.isArray(responses) || responses.length !== statements.length || responses.some((result) => !result.success)) {
-      throw new Error("Wrangler returned an unexpected local D1 response.");
+function makeExecute(config?: string): Execute {
+  const database = config ? ["--remote", "--config", config] : ["--local"];
+  return async (statements) => {
+    const temp = await mkdtemp(join(tmpdir(), "finsight-import-"));
+    try {
+      const sql = join(temp, "ledger.sql");
+      await writeFile(sql, statements.map((statement) => `${statement};`).join("\n"));
+      const log = join(".wrangler", "logs");
+      await mkdir(log, { recursive: true });
+      const { stdout } = await run(process.execPath, [wrangler, "d1", "execute", "DB", ...database, "--json", "--file", sql], {
+        env: { ...process.env, WRANGLER_SEND_METRICS: "false", WRANGLER_LOG_PATH: log },
+        maxBuffer: 8 * 1024 * 1024,
+        timeout: 90_000,
+      });
+      const responses: Array<{ success: boolean; results: SqlRow[] }> = JSON.parse(stdout);
+      if (!Array.isArray(responses) || responses.length !== statements.length || responses.some((result) => !result.success)) {
+        throw new Error("Wrangler returned an unexpected D1 response.");
+      }
+      return responses.map((result) => result.results);
+    } finally {
+      await rm(temp, { recursive: true, force: true });
     }
-    return responses.map((result) => result.results);
-  } finally {
-    await rm(temp, { recursive: true, force: true });
-  }
-};
+  };
+}
 
 async function main() {
-  const [command, argument] = process.argv.slice(2);
-  if (process.argv.length > 4 || !["import", "verify", "reset"].includes(command) ||
-      (command === "reset" && argument !== "--confirm")) {
-    throw new Error("Usage: node scripts/ledger-cli.ts import|verify [source-directory] or reset --confirm.");
+  const [command, ...args] = process.argv.slice(2);
+  const remote = args[0] === "--remote";
+  const config = remote && args[1] === "--config" && args[2] && !args[2].startsWith("-") ? args[2] : undefined;
+  const [argument, ...extra] = remote ? args.slice(3) : args;
+  if (extra.length || !["import", "verify", "reset"].includes(command) || (remote && !config) ||
+      (command === "reset" ? remote || argument !== "--confirm" : argument?.startsWith("-"))) {
+    throw new Error("Usage: node scripts/ledger-cli.ts import|verify [--remote --config PATH] [source-directory] or reset --confirm.");
   }
+  const execute = makeExecute(config);
   const directory = command === "reset" ? "data/demo" : argument ?? "data/demo";
   const source: unknown = JSON.parse(await readFile(join(directory, "ledger.json"), "utf8"));
   const manifest: unknown = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"));
@@ -62,7 +69,7 @@ if (import.meta.main) {
     await main();
   } catch (error) {
     const failure = error as Error & { stderr?: string };
-    console.error(`Local ledger: ${failure.stderr?.trim() || failure.message}`);
+    console.error(`Ledger: ${failure.stderr?.trim() || failure.message}`);
     process.exitCode = 1;
   }
 }

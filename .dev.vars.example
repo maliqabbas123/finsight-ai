@@ -1,4 +1,5 @@
 # Default local development uses no inference.
 AI_ENABLED=false
+# AI_MODE is disabled in the default Wrangler configuration.
 # Set distinct random FINSIGHT_ACCEPTANCE_KEY and FINSIGHT_CONTEXT_KEY
 # only in an ignored .dev.vars.acceptance for an approved loopback evaluation.

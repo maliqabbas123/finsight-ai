@@ -5,6 +5,7 @@ import { demo } from "../../shared/demo";
 import { parsePeriodText, resolvePeriod } from "../analytics/periods";
 import { AskFailure, utf8Bytes } from "./limits";
 import type { Deadline } from "./limits";
+import { requestIdPattern } from "./public-access";
 
 const question = z.string().trim().min(1).max(askLimits.questionChars);
 const requestSchema = z.strictObject({
@@ -13,7 +14,8 @@ const requestSchema = z.strictObject({
   history: z.array(question).max(askLimits.historyMessages).optional(),
   overviewPeriod: z.string().min(1).max(24).optional(),
   contextToken: z.string().min(1).max(3072).optional(),
-  turnstileToken: z.string().min(1).max(2048).optional(),
+  turnstileToken: z.string().regex(/^[!-~]{1,2048}$/).optional(),
+  requestId: z.string().regex(requestIdPattern).optional(),
 });
 
 export function validateAsk(value: unknown): AskRequest {

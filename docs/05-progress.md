@@ -1,6 +1,6 @@
 # 05 · Progress and release prerequisites
 
-**M4 implementation is complete.** The owner approved the workspace designs and confirmed the corrected Ask FinSight results from genuine local browser acceptance screenshots. M5 is ready to begin with integration QA and public AI safeguards. [M4 closeout and M5 handoff](#m4-closeout-and-m5-handoff)
+**M5 implementation and local verification are complete.** Public AI remains off. Hosted security and resource checks and hands-on device/accessibility QA remain open for the M6 release gate. [M5 verification](#m5-public-security-and-integration-qa), [M6 deployment procedure](../README.md#m6-deployment-preparation)
 
 ## Verified evidence
 
@@ -22,6 +22,7 @@
 | M3 early completion verification | 32 unit and fixture tests and 70 local D1 integration tests passed, including one new provider-timer case and ten new D1 cases. Lint, strict TypeScript, Vite production build, both Wrangler dry-run builds and the offline acceptance plan passed. |
 | Final genuine full-agent run | **6 of 6 passed**, all six completed with HTTP 200. **4 provider requests**, **7.013 seconds**, **59.97 reported neurons**, zero additional synthesis calls. |
 | M4 owner browser review | After the corrections, the owner confirmed the annual summary, contextual profit drivers, complete monthly margin chart and table, reporting scope, and sidebar layout from screenshots of the authenticated local browser. |
+| M5 public security | 49 public security and quota cases passed against local workerd D1, with mocked Siteverify and Workers AI. This included simultaneous quota reservations and replay attempts on one database. |
 
 Keep the [original live report](../experiments/workers-ai/results/glm-live-original.json) and [separate offline rescore](../experiments/workers-ai/results/glm-offline-rescore.json) unchanged. The [experiment README](../experiments/workers-ai/README.md) documents its sample, measurements and reproduction. The results support approval of GLM-4.7-Flash for V1 and demonstrate tool selection, argument generation, multi-tool use, context, numeric grounding, clarification and rejection of the tested injection. They leave repeatability, application performance, real accounting data and broader attack resistance unverified.
 
@@ -33,8 +34,8 @@ Keep the [original live report](../experiments/workers-ai/results/glm-live-origi
 | M2 · Shared analytics | Complete | All twelve domains, typed Overview API and deterministic local D1 reconciliation |
 | M3 · Agent and API | Complete | Run 5 passed all original live acceptance assertions. |
 | M4 · Workspaces | Complete | Owner-approved designs and corrected live browser results recorded below. |
-| M5 · Integration and review | Ready to begin | Turnstile, durable quotas, device-specific browser and accessibility QA, and production build. |
-| M6 · Hosted release | Pending M5 and owner authorization | Existing-account setup, hosted acceptance, rollback and closeout |
+| M5 · Integration and review | Implemented and verified locally | Real browser interaction, assistive technology and hosted checks remain release gates. |
+| M6 · Hosted release | Ready for owner authorization | Existing-account setup, hosted security and budget checks, bounded browser acceptance and AI-off rollback. |
 
 ## Decisions and follow-through
 
@@ -235,3 +236,24 @@ The owner reviewed screenshots from the authenticated local acceptance browser a
 - On a short laptop viewport and a phone, verify that the active composer and **Send** remain visible and usable, including with the phone keyboard open. Confirm that history and wide tables scroll independently, **New conversation** remains reachable, and the final report disclosure can scroll clear of the composer. Cover tablet layout and browser zoom during the responsive checks.
 - Verify keyboard navigation and focus recovery, the full accessible names of truncated titles, screen-reader announcements, chart tooltips and keyboard-accessible data, disclosures, contrast and control target sizes.
 - Verify Turnstile and durable global and per-visitor quotas, including concurrent requests, and exercise disabled AI, failure, timeout, quota and retry states with controlled tests. Hosted verification remains in M6. [M5 acceptance criteria](04-implementation-plan.md#acceptance-matrix)
+
+## M5 public security and integration QA
+
+The default configuration leaves AI disabled. The acceptance configuration still requires loopback and the operator credential. The public route requires the configured HTTPS origin, valid public security settings, a signed Secure browser cookie, and successful Siteverify before D1 can admit a turn. Production test keys, invalid host and action, expired challenges, and missing or invalid visitor cookies fail closed. Timing out or failing verification prevents inference. Signed conversation scope and the inference limits remain in place.
+
+Migration `0002_ask_admissions.sql` adds one admission table with unique request and challenge replay keys and indexed usage windows. A guarded insert in one D1 batch records de-duplication and all quota scopes together. This replaces the planned separate counter upserts with indexed counts over the same admission rows. Limits are 25 global and four per browser per UTC day, with the existing planned burst cap of two per browser per UTC minute. Replay state survives a Worker restart. Bounded cleanup purges rows older than 48 hours, and expired request IDs are rejected before verification. Cookies identify browsers, so the global cap also applies after a cookie reset. [Architecture and retention](03-architecture.md#abuse-controls-and-launch-budget)
+
+The composer loads Turnstile only in a configured public session. It preserves drafts on failure, refreshes verification after submission, reports the authoritative remaining daily allowance when supplied, and distinguishes browser quota, global quota, provider quota, and timeout. Requests with an unknown admission outcome retain their request ID for a manual retry. The existing report column and chart alternatives are preserved. Period cells keep full month names on one line inside keyboard-focusable horizontal table regions.
+
+### Local verification
+
+- Lint, strict TypeScript, **37 unit and fixture tests**, **126 real local D1 integration tests**, **8 mocked feasibility scenarios**, and **10 feasibility safeguard and scoring tests** passed. The six-scenario replay retained the original acceptance assertions and provider counts. The Vite build, default and acceptance Wrangler dry runs, and offline acceptance plan passed.
+- Concurrent tests issued multiple admissions together through one workerd D1 instance. Two attempts succeeded at the minute cap, and a second concurrent burst stopped the same visitor at four daily turns. Five visitors competing for the last two global slots stopped at exactly 25 accepted turns. In separate trials, four simultaneous submissions sharing a request ID or challenge digest produced one admission and one provider dispatch. Query plans used the time and visitor/time indexes for quota counts.
+- Tests covered midnight rollover, expired IDs and bounded retention, rollback on a failed D1 transaction, and a lost commit acknowledgement that still blocked re-dispatch. Provider failure and the existing 12-second timeout each consumed one reservation and one attempt, with unknown usage left absent. The charged signed monthly follow-up used zero provider dispatches. The hosted admission-check setting exercised quotas with no ability to invoke inference.
+- The local Wrangler migration CLI could not open a loopback listener in this workspace. The integration suite applied both migrations and imported and reconciled the dataset in the socket-free workerd D1 runtime. The archived live Run 5 report and feasibility evidence were preserved. M5 used zero genuine inference calls. [Run 5 archive](../experiments/agent-acceptance/results/full-agent-live-v5-original.json)
+
+### M6 release gates
+
+The browser access host remained unavailable. Automated markup checks covered the public verification state, draft availability, the chart description, data disclosure and focusable period tables. Live Turnstile widget behavior, touch and keyboard interaction, sticky composer reachability with the phone keyboard open, focus and screen-reader announcements, and zoom and scroll behavior still require real browsers. The M4 owner screenshots remain the evidence for the earlier visual and financial review.
+
+The owner must confirm hostname, existing-account free-tier headroom, remote D1, and a Managed Turnstile widget. Run the documented remote migration and reconciliation with AI off. Use hosted admission checks with the real widget and quotas before authorizing any provider dispatches. Finish device and accessibility QA, then validate CPU and usage in the separately authorized, bounded public smoke. Keep the AI-off Worker version available for rollback. [M6 runbook](../README.md#m6-deployment-preparation)

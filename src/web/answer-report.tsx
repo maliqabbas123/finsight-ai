@@ -18,7 +18,7 @@ function ResultChart({ chart }: { chart: AssistantChart }) {
     <FinancialChart title={chart.title} labels={labels} unit={chart.unit}
       series={chart.series.map((series) => ({ ...series, kind: chart.kind }))} />
     <Disclosure label="View chart values" icon>
-      <ValueTable label={chart.title + " values"} columns={[{ label: "Period or category" }, ...chart.series.map((series) => ({ label: series.label, numeric: true }))]}
+      <ValueTable label={chart.title + " values"} columns={[{ label: "Period or category", period: chart.categories.every((label) => /^\d{4}-\d{2}(?:$|-)/.test(label)) }, ...chart.series.map((series) => ({ label: series.label, numeric: true }))]}
         rows={chart.categories.map((category, index) => [reportMonth(category), ...chart.series.map((series) => valueLabel(series.values[index] ?? null, chart.unit))])} />
     </Disclosure>
   </section>;
@@ -27,7 +27,9 @@ function ResultChart({ chart }: { chart: AssistantChart }) {
 function ResultTable({ table }: { table: AssistantTable }) {
   return <section className="answer-figure">
     <h4>{table.title}</h4>
-    <ValueTable label={table.title} columns={table.columns.map((column) => ({ label: column.label, numeric: column.unit !== "text" }))}
+    <ValueTable label={table.title} columns={table.columns.map((column) => ({
+      label: column.label, numeric: column.unit !== "text", period: column.label === "Period",
+    }))}
       rows={table.rows.map((row) => row.map((cell, index) => {
         const unit = table.columns[index].unit;
         return typeof cell === "number" && unit !== "text" ? valueLabel(cell, unit) : typeof cell === "string" ? reportMonth(cell) : cell ?? "Unavailable";

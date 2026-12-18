@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { demo } from "../shared/demo";
-import type { AskAccess } from "../shared/assistant";
+import type { AskAccess, AskChallenge } from "../shared/assistant";
 import { Ask } from "./ask";
 import { Overview } from "./overview";
 import "./styles.css";
@@ -13,14 +13,18 @@ function App() {
   const [status, setStatus] = useState<"checking" | "ready" | "unavailable">("checking");
   const [preview, setPreview] = useState(false);
   const [assistant, setAssistant] = useState<AskAccess | "checking" | "unavailable">("checking");
+  const [challenge, setChallenge] = useState<AskChallenge>();
   useEffect(() => {
     const controller = new AbortController();
     void fetch("/api/status", { signal: controller.signal }).then(async (response) => {
       setPreview(response.headers.get("X-Finsight-Preview") === "scripted");
       setStatus(response.ok ? "ready" : "unavailable");
-      const payload = response.ok ? await response.json() as { askAccess?: unknown } : undefined;
+      const payload = response.ok ? await response.json() as { askAccess?: unknown; turnstile?: AskChallenge } : undefined;
       const access = payload?.askAccess;
-      if (!controller.signal.aborted) setAssistant(access === "available" || access === "ai_disabled" || access === "forbidden" ? access : "unavailable");
+      if (!controller.signal.aborted) {
+        setChallenge(payload?.turnstile);
+        setAssistant(access === "available" || access === "ai_disabled" || access === "forbidden" ? access : "unavailable");
+      }
     }).catch(() => {
       if (!controller.signal.aborted) {
         setStatus("unavailable");
@@ -61,7 +65,7 @@ function App() {
     </div>
   </div>;
 
-  return ask ? <Ask shell={shell} availability={assistant} /> : shell(null, <Overview />);
+  return ask ? <Ask shell={shell} availability={assistant} challenge={challenge} /> : shell(null, <Overview />);
 }
 
 const root = document.getElementById("root");

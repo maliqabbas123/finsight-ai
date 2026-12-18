@@ -1,6 +1,8 @@
 import type { Dataset, Period, SourceEntity } from "./analytics";
 
 export type AskAccess = "available" | "ai_disabled" | "forbidden";
+export type AskChallenge = { siteKey: string; action: string; verificationOnly?: boolean };
+export type AskAllowance = { remaining: number; resetAt: string };
 
 export const askLimits = {
   bodyBytes: 12 * 1024, questionChars: 1000, historyMessages: 4, historyBytes: 3 * 1024,
@@ -15,6 +17,7 @@ export type AskRequest = {
   overviewPeriod?: string;
   contextToken?: string;
   turnstileToken?: string;
+  requestId?: string;
 };
 
 export type AssistantScope = {
@@ -66,7 +69,7 @@ type AssistantBase = {
   summary: string; findings: Array<{ text: string; metricId: string }>;
   metrics: AssistantMetric[]; charts: AssistantChart[]; tables: AssistantTable[];
   tools: ToolActivity[]; dataset: Dataset; followUps: string[];
-  contextToken?: string; telemetry: AskTelemetry;
+  contextToken?: string; telemetry: AskTelemetry; allowance?: AskAllowance;
 };
 export type Clarification = "period" | "metric" | "customer" | "baseline";
 export type Unsupported = "scoped_profitability" | "cash" | "statutory_profit" | "causation" | "outside_analytics" | "unauthorized";
@@ -79,7 +82,8 @@ export type AskAnswer = AssistantBase & (
 
 export type AskErrorCode = "invalid_request" | "method_not_allowed" | "ai_disabled" | "forbidden"
   | "challenge_required" | "admission_unavailable" | "usage_limit" | "provider_quota" | "dataset_unavailable"
+  | "visitor_required" | "duplicate_request" | "visitor_daily_limit" | "global_daily_limit" | "visitor_rate_limit" | "verification_only"
   | "timeout" | "provider_failure" | "provider_malformed" | "provider_truncated"
   | "tool_rejected" | "analysis_failed" | "turn_limit" | "input_limit" | "invalid_synthesis";
-export type AskError = { status: "error"; code: AskErrorCode; message: string; telemetry: AskTelemetry };
+export type AskError = { status: "error"; code: AskErrorCode; message: string; telemetry: AskTelemetry; allowance?: AskAllowance };
 export type AskResponse = AskAnswer | AskError;

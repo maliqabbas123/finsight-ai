@@ -1,11 +1,13 @@
 import { ArrowDownUp, ArrowRight, ArrowUp, ChartNoAxesCombined, FileClock, History, MessageSquare, Plus, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import type { AskAccess, AskAnswer, AskErrorCode, AskResponse } from "../shared/assistant";
+import type { AskAccess, AskAllowance, AskAnswer, AskChallenge, AskErrorCode, AskResponse } from "../shared/assistant";
 import { askLimits } from "../shared/assistant";
 import { demo } from "../shared/demo";
 import { periodDisplay, periodPhrase, questionDate, validatedScope } from "./finance";
 import { AnswerReport } from "./answer-report";
+import { TurnstileWidget } from "./turnstile";
+import type { ChallengeState } from "./turnstile";
 import { Notice } from "./ui";
 
 type Turn = { question: string; answer: AskAnswer; mock: boolean };
@@ -60,11 +62,18 @@ const knownErrors: Partial<Record<AskErrorCode, { title: string; retry: boolean 
   timeout: { title: "The analysis timed out", retry: true },
   provider_failure: { title: "The inference provider is unavailable", retry: true },
   usage_limit: { title: "Usage limit reached", retry: true },
+  visitor_daily_limit: { title: "Browser daily limit reached", retry: false },
+  global_daily_limit: { title: "FinSight daily limit reached", retry: false },
+  visitor_rate_limit: { title: "Wait before sending another question", retry: true },
   provider_quota: { title: "Provider usage limit reached", retry: true },
   invalid_request: { title: "Check your question", retry: false },
   input_limit: { title: "The question or conversation is too long", retry: false },
   turn_limit: { title: "Try a narrower question", retry: false },
-  challenge_required: { title: "Verification is required", retry: false },
+  challenge_required: { title: "Verification was unsuccessful", retry: true },
+  visitor_required: { title: "Browser verification needs a cookie", retry: true },
+  admission_unavailable: { title: "Request verification is unavailable", retry: true },
+  verification_only: { title: "Release verification completed", retry: false },
+  duplicate_request: { title: "Question already submitted", retry: false },
 };
 type Failed = { title: string; detail: string; retry: boolean };
 
@@ -72,9 +81,10 @@ function threadName(thread: Thread) {
   return thread.turns[0]?.question ?? "New conversation";
 }
 
-export function Ask({ shell, availability }: {
+export function Ask({ shell, availability, challenge }: {
   shell: (activity: ReactNode, children: ReactNode) => ReactNode;
   availability: AskAccess | "checking" | "unavailable";
+  challenge?: AskChallenge;
 }) {
   const params = new URLSearchParams(window.location.search);
   const initialQuestion = params.get("question")?.slice(0, askLimits.questionChars) ?? "";
@@ -89,15 +99,28 @@ export function Ask({ shell, availability }: {
   const [failure, setFailure] = useState<Failed | null>(null);
   const [blocked, setBlocked] = useState<"ai_disabled" | "forbidden" | "unavailable" | null>(null);
   const [mobileHistory, setMobileHistory] = useState(false);
+  const [verification, setVerification] = useState<ChallengeState>({ status: "checking" });
+  const [widgetVersion, setWidgetVersion] = useState(0);
+  const [allowance, setAllowance] = useState<AskAllowance>();
   const prompt = useRef<HTMLTextAreaElement>(null);
   const composerDock = useRef<HTMLDivElement>(null);
   const lastTurn = useRef<HTMLDivElement>(null);
   const activeRequest = useRef<AbortController | null>(null);
+  const uncertainRequest = useRef<{ id: string; threadId: string; question: string } | null>(null);
   const access = blocked ?? availability;
   const canSend = access === "available";
+  const submissionReady = canSend && (!challenge || verification.status === "ready") && allowance?.remaining !== 0;
   const active = thread.turns.length > 0 || !!pending;
 
   useEffect(() => () => activeRequest.current?.abort(), []);
+  useEffect(() => {
+    if (!allowance) return;
+    const timeout = window.setTimeout(() => {
+      setAllowance(undefined);
+      setFailure(null);
+    }, Math.max(0, Date.parse(allowance.resetAt) - Date.now()));
+    return () => window.clearTimeout(timeout);
+  }, [allowance]);
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(threads)); } catch { /* history remains available for this visit */ }
   }, [threads]);
@@ -150,15 +173,27 @@ export function Ask({ shell, availability }: {
     prompt.current?.focus();
   }
 
+  function refreshVerification() {
+    setVerification({ status: "checking" });
+    setWidgetVersion((version) => version + 1);
+  }
+
   async function send(event?: FormEvent) {
     event?.preventDefault();
     const question = draft.trim();
-    if (!canSend || !question || activeRequest.current) return;
+    if (!submissionReady || !question || activeRequest.current) return;
     const target = thread;
     const controller = new AbortController();
     activeRequest.current = controller;
     setPending({ threadId: target.id, question });
     setFailure(null);
+    let requestId: string | undefined;
+    if (challenge) {
+      const previous = uncertainRequest.current;
+      requestId = previous?.threadId === target.id && previous.question === question ? previous.id
+        : `${Date.now()}.${crypto.randomUUID()}`;
+      uncertainRequest.current = { id: requestId, threadId: target.id, question };
+    }
     try {
       const response = await fetch("/api/ask", {
         method: "POST", credentials: "same-origin", signal: controller.signal,
@@ -166,10 +201,14 @@ export function Ask({ shell, availability }: {
         body: JSON.stringify({
           threadId: target.id, question, history: boundedHistory(target.turns),
           overviewPeriod: target.overviewPeriod, contextToken: target.contextToken,
+          requestId, turnstileToken: challenge && verification.status === "ready" ? verification.token : undefined,
         }),
       });
       const answer = await response.json() as AskResponse;
       if (controller.signal.aborted) return;
+      // Keep the ID if admission is unknown, including a D1 timeout with an ambiguous commit.
+      if (answer.status !== "error" || answer.code !== "admission_unavailable") uncertainRequest.current = null;
+      if (answer.allowance) setAllowance(answer.allowance);
       if (answer.status === "error") {
         if (answer.code === "ai_disabled" || answer.code === "forbidden" || answer.code === "dataset_unavailable") {
           setBlocked(answer.code === "dataset_unavailable" ? "unavailable" : answer.code);
@@ -178,6 +217,7 @@ export function Ask({ shell, availability }: {
         const treatment = knownErrors[answer.code] ?? { title: "The analysis could not be completed", retry: true };
         const wait = Number(response.headers.get("Retry-After"));
         setFailure({ ...treatment, detail: wait > 0
+          && answer.code !== "visitor_daily_limit" && answer.code !== "global_daily_limit"
           ? answer.message + " Try again in " + Math.ceil(wait) + " seconds."
           : answer.message });
         return;
@@ -195,6 +235,7 @@ export function Ask({ shell, availability }: {
       if (activeRequest.current === controller) {
         activeRequest.current = null;
         setPending(null);
+        if (challenge && !controller.signal.aborted) refreshVerification();
       }
     }
   }
@@ -233,9 +274,11 @@ export function Ask({ shell, availability }: {
       </section>)}
       {pending && <div className="conversation-turn">
         <div className="user-question"><MessageSquare size={15} aria-hidden /><p>{pending.question}</p></div>
-        <p className="request-state" role="status" aria-live="polite">Analysing the ledger…</p>
+        <p className="request-state" role="status" aria-live="polite">
+          {challenge ? "Waiting for verification and a response…" : "Analysing the ledger…"}
+        </p>
       </div>}
-      {failure && <Notice title={failure.title} action={failure.retry && <button className="button" type="button" disabled={!canSend || !draft.trim()} onClick={() => void send()}>Retry</button>}>{failure.detail}</Notice>}
+      {failure && <Notice title={failure.title} action={failure.retry && <button className="button" type="button" disabled={!submissionReady || !draft.trim()} onClick={() => void send()}>Retry</button>}>{failure.detail}</Notice>}
       <div className="composer-dock" ref={composerDock}>
         {!canSend && <div className="ask-availability" id="ask-availability" role="status">
           <span>{accessMessage[access]}</span>{access !== "checking" && <a href="/overview">Financial Overview <ArrowRight size={14} aria-hidden /></a>}
@@ -252,9 +295,21 @@ export function Ask({ shell, availability }: {
                 void send();
               }
             }} />
+          {canSend && challenge && allowance?.remaining !== 0 && <div className="composer-verification">
+            <TurnstileWidget key={widgetVersion} challenge={challenge} onState={setVerification} />
+            {verification.status !== "ready" && !pending && <p role="status">
+              {verification.status === "checking" ? "Checking browser verification…" : "Browser verification is unavailable."}
+            </p>}
+            {verification.status === "failed" && !pending && <button type="button" className="button button-subtle"
+              onClick={refreshVerification}>Retry verification</button>}
+          </div>}
+          {canSend && challenge?.verificationOnly && <p className="composer-verification">Release checks only. Financial inference is disabled.</p>}
           <div className="composer-actions">
-            <span>{thread.overviewPeriod ? "Overview context · " + periodDisplay(thread.overviewPeriod) : "Synthetic GBP ledger · 2025–2026"}</span>
-            <button className="send-button" type="submit" aria-label="Send question" disabled={!canSend || !!pending || !draft.trim()}>
+            <span className="composer-context">
+              {thread.overviewPeriod ? "Overview context · " + periodDisplay(thread.overviewPeriod) : "Synthetic GBP ledger · 2025–2026"}
+              {allowance && <span role="status">{allowance.remaining} {allowance.remaining === 1 ? "question" : "questions"} left today · Resets at 00:00 UTC</span>}
+            </span>
+            <button className="send-button" type="submit" aria-label="Send question" disabled={!submissionReady || !!pending || !draft.trim()}>
               Send <ArrowUp size={16} aria-hidden />
             </button>
           </div>

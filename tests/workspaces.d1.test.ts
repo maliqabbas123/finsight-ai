@@ -44,7 +44,7 @@ it("renders the Overview API's exact GBP figures, variance states, and scoped dr
 it("reports the current Ask access on status reads without using the provider", async () => {
   const ai = scripted();
   const key = "test-preview-operator-key-1234567890";
-  const enabled = { DB: local.db, AI: ai, AI_ENABLED: "true", FINSIGHT_ACCEPTANCE_KEY: key, FINSIGHT_CONTEXT_KEY: "test-preview-context-key-1234567890" };
+  const enabled = { DB: local.db, AI: ai, AI_ENABLED: "true", AI_MODE: "acceptance", FINSIGHT_ACCEPTANCE_KEY: key, FINSIGHT_CONTEXT_KEY: "test-preview-context-key-1234567890" };
   const localStatus = "http://127.0.0.1/api/status";
   const auth = { Authorization: "Bearer " + key };
   const disabled = await worker.fetch(new Request(localStatus), { DB: local.db });
@@ -79,14 +79,18 @@ it("renders scoped charts and exact values from the Ask API and labels the scrip
     method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + operator },
     body: JSON.stringify({ threadId: "ui-review", question: "Show the monthly operating margin for 2026 in a table and a chart." }),
   });
-  const response = await worker.fetch(request, { DB: local.db, AI: ai, AI_ENABLED: "true",
+  const response = await worker.fetch(request, { DB: local.db, AI: ai, AI_ENABLED: "true", AI_MODE: "acceptance",
     FINSIGHT_ACCEPTANCE_KEY: operator, FINSIGHT_CONTEXT_KEY: "test-preview-context-key-1234567890" });
   const answer = await response.json() as AskResponse;
   if (answer.status !== "answered") throw new Error("Expected a grounded report.");
   const html = renderToStaticMarkup(createElement(AnswerReport, { answer, mock: true }));
   expect(html).toContain("Scripted preview");
   expect(html).toContain("Monthly operating performance");
+  expect(html).toContain('scope="row" class="period-column">January 2026');
   expect(html).toContain("Operating margin trend");
+  expect(html).toContain('role="img" aria-label="Operating margin trend. Exact values are listed below."');
+  expect(html).toMatch(/<summary>.*?View chart values/);
+  expect(html).toContain('tabindex="0" role="region" aria-label="Operating margin trend values"');
   expect(html).toContain("42.11%");
   expect(html).toContain("get_operating_margin_trend");
   expect(html).toContain("Calculation details and provenance");

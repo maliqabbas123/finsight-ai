@@ -40,7 +40,7 @@ beforeAll(async () => {
 afterAll(async () => { await local?.close(); });
 
 const withAi = (AI: WorkersAiBinding): AskEnvironment =>
-  ({ DB: local.db, AI, AI_ENABLED: "true", FINSIGHT_ACCEPTANCE_KEY: operator, FINSIGHT_CONTEXT_KEY: contextKey });
+  ({ DB: local.db, AI, AI_ENABLED: "true", AI_MODE: "acceptance", FINSIGHT_ACCEPTANCE_KEY: operator, FINSIGHT_CONTEXT_KEY: contextKey });
 
 function request(body: object, options: { cookie?: string; host?: string; auth?: string; origin?: string } = {}) {
   return new Request(`http://${options.host ?? "127.0.0.1"}/api/ask`, {

@@ -10,7 +10,7 @@ The demo represents **Alder & Finch Consulting Ltd.**, a fictional UK profession
 
 **M4 implementation is complete.** The owner approved the Financial Overview design and the Ask FinSight empty state. In screenshots from the authenticated local browser using genuine Workers AI, the owner confirmed the 2026 financial summary, the reconciled 2026 versus 2025 profit-driver table, and all 12 monthly operating margins for the retained 2026 target period in a ledger-backed chart and table. The review also confirmed clear report presentation, truncation of long conversation titles, and resolution of horizontal sidebar overflow. [M4 closeout](docs/05-progress.md#m4-closeout-and-m5-handoff)
 
-**M5 is next.** Mobile keyboard and composer behavior, keyboard navigation and screen-reader checks, and interactions such as chart tooltips and independent scrolling remain part of M5 integration QA. M5 also covers Turnstile, durable usage limits and failure handling. Public AI remains gated and the default route is disabled. The six-scenario genuine M3 API acceptance is recorded separately. [M5 acceptance criteria](docs/04-implementation-plan.md), [M3 acceptance report](experiments/agent-acceptance/results/full-agent-live-v5-original.json)
+**M5 public safeguards are implemented and verified locally.** Public AI remains off pending M6 hosted verification. Turnstile, atomic D1 admission, and quota and replay safeguards were tested with real local D1 and mocked Siteverify and inference. Mobile keyboard, assistive technology and hosted interaction checks remain open. The six-scenario genuine M3 API acceptance is recorded separately. [M5 verification](docs/05-progress.md#m5-public-security-and-integration-qa), [M3 acceptance report](experiments/agent-acceptance/results/full-agent-live-v5-original.json)
 
 **GLM-4.7-Flash** is the approved V1 model. The original Workers AI feasibility run scored **7/8** over **13 inference requests**, taking **28.722 seconds** and about **100.85 neurons**. The only failure was an assertion that rejected a valid multiline answer. A separate offline rescore passed **8/8** using the same evidence and zero additional inference. The trial used a small synthetic fixture. Refer to the [experiment and original evidence](experiments/workers-ai/README.md) and the [progress record](docs/05-progress.md).
 
@@ -123,7 +123,48 @@ Runs 2 and 5 completed the same six scenarios against the synthetic dataset. [Ru
 
 Run 5 averaged **1.17 seconds per turn** and **1.75 seconds per LLM-backed turn**, measured by the loopback runner. Each of the four LLM-backed turns completed after one inference request with zero additional synthesis calls. The signed monthly margin follow-up and the unsupported profitability response each used zero inference calls.
 
-These measurements cover six sequential acceptance scenarios with local D1 and live Workers AI. Hosted latency, throughput, repeatability, and usage under public traffic remain unverified. The first inference request can still time out. The acceptance route requires the operator key and a loopback request even with `AI_ENABLED=true`. Turnstile hostname/action verification, the public visitor cookie, durable D1 quotas and hosted resource checks remain release gates. [M3 closeout](docs/05-progress.md#final-genuine-acceptance-and-m3-closeout)
+These measurements cover six sequential acceptance scenarios with local D1 and live Workers AI. Hosted latency, throughput, repeatability, and usage under public traffic remain unverified. The first inference request can still time out. The acceptance route requires the operator key and a loopback request even with `AI_ENABLED=true`. [M3 closeout](docs/05-progress.md#final-genuine-acceptance-and-m3-closeout)
+
+### Public Ask protection
+
+Public Ask uses a managed Turnstile widget and requires a fresh token, a signed browser cookie and a request ID for every submission. The request ID is `<Unix time in milliseconds>.<UUID v4>` and is valid for 24 hours. The browser refreshes the widget after a submission and preserves the draft on failure. A retry after an unknown outcome reuses the same request ID. Explicit resubmission after a known outcome uses a fresh ID and can consume another turn. The local operator key only applies to the loopback acceptance environment. [Turnstile validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
+
+The default caps are **25 public turns per UTC day globally**, **4 per UTC day per browser** and **2 per UTC minute per browser**. The signed cookie identifies a browser while present. Clearing the cookie or changing browsers can create another visitor allowance, while the global quota still applies. D1 reserves the turn and both replay keys atomically before inference. Invalid or unverified submissions consume no turn. An admitted request counts against the quota after a provider failure or timeout. App quota errors return HTTP 429 and `Retry-After`. Accepted and quota-rejected responses can include the server’s remaining daily allowance and UTC reset time. Provider quota exhaustion has a separate error code. [Admission and retention](docs/03-architecture.md#abuse-controls-and-launch-budget)
+
+## M6 deployment preparation
+
+Run these steps only during authorized M6 work. Keep inference disabled until the hosted challenge, quota, and free-tier checks pass.
+
+1. Confirm the existing Cloudflare account, its plan and current shared usage. Choose the exact public HTTPS hostname and create or select the production D1 database and a **Managed** Turnstile widget restricted to that hostname. Save the production D1 name and ID and the widget keys. Workers AI currently documents a shared free allowance of 10,000 neurons per day. Treat 25 admitted turns and up to four dispatches each as an attempt ceiling, then verify actual CPU, D1 and neuron use on the existing account. [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
+2. Copy `wrangler.jsonc` to the ignored `wrangler.production.jsonc` in the repo root. Remove the `env.acceptance` block from the copy. Keep the main file and static asset routing. Set the `DB` binding to the actual remote D1 name and ID, keep `migrations_dir: "migrations"`, and remove `remote: false`. Add the top-level Workers AI binding with `"ai": { "binding": "AI" }`. Set `workers_dev` to `true` if using the Worker’s `workers.dev` hostname. For an owned custom domain, set `workers_dev` to `false` and add a `routes` entry with `pattern` set to the exact hostname and `custom_domain` set to `true`. Use that same hostname for the Turnstile allowlist and `TURNSTILE_HOSTNAME`.
+
+   | Wrangler variable | Initial production value |
+   | --- | --- |
+   | `AI_MODE` | `public` |
+   | `AI_ENABLED` | `false` |
+   | `AI_ADMISSION_CHECKS` | `false` |
+   | `TURNSTILE_SITE_KEY` | Actual public sitekey from the Managed widget |
+   | `TURNSTILE_HOSTNAME` | Exact lowercase public hostname without scheme or path |
+   | `TURNSTILE_ACTION` | `ask_finsight` |
+   | `AI_GLOBAL_DAILY_LIMIT` | `25` |
+   | `AI_VISITOR_DAILY_LIMIT` | `4` |
+   | `AI_VISITOR_MINUTE_LIMIT` | `2` |
+
+   Provide `TURNSTILE_SECRET_KEY`, `FINSIGHT_VISITOR_KEY` and `FINSIGHT_CONTEXT_KEY` as Worker secrets. Generate distinct random visitor and context keys with at least 32 characters, for example with `openssl rand -hex 32` run separately for each. Keep these values in an ignored `.env.production` for the first deploy or supply them through the Worker’s secret settings. The public sitekey is the only widget key the browser receives. Omit the acceptance operator key from the production configuration. [Workers secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+
+3. Apply both migrations, import the published synthetic dataset and verify its reconciliation before serving traffic. Use the checked output from `db:verify` and the snapshot shown by `/api/status`. The importer’s remote path requires the explicit Wrangler config. Local development commands still target local D1.
+
+   ```bash
+   npm exec -- wrangler d1 migrations apply DB --remote --config wrangler.production.jsonc
+   npm run db:import -- --remote --config wrangler.production.jsonc
+   npm run db:verify -- --remote --config wrangler.production.jsonc
+   npm run build:web
+   npm exec -- wrangler deploy --dry-run --config wrangler.production.jsonc
+   npm exec -- wrangler deploy --config wrangler.production.jsonc --secrets-file .env.production
+   ```
+
+4. Confirm Overview and Ask history work with AI off. For hosted security checks, temporarily set `AI_ADMISSION_CHECKS=true` while leaving `AI_ENABLED=false`, then deploy the updated config. The widget and public admission use the real production settings, and an admitted request returns `verification_only` with zero provider dispatches. Verify the actual cookie flags, hostname/action, fresh-token and request-ID handling, 429 scopes and UTC reset timing. Temporarily lower the limits to exercise exhaustion with a few turns, then restore the intended limits. Verification-only turns consume the same quota. Allow for them in the smoke budget or wait for UTC rollover. Verify keyboard and screen-reader behavior, composer positioning with the mobile keyboard open, independent table scrolling, chart interactions and access to calculation details. [M6 acceptance criteria](docs/04-implementation-plan.md#hosted-acceptance-budget)
+5. After those checks and explicit inference approval, set `AI_ADMISSION_CHECKS=false` and `AI_ENABLED=true` and deploy the updated config. Run the bounded hosted smoke through the public browser with valid Turnstile challenges and normal quotas. The loopback acceptance runner is for its own environment. Record sanitized response statuses, correctness, provider dispatches and reported usage. Check Worker CPU and error rates, D1 query usage and account-wide Workers AI neuron consumption in Cloudflare. Confirm free-tier headroom under representative bounded requests. To disable AI, set **both** `AI_ENABLED=false` and `AI_ADMISSION_CHECKS=false` and redeploy, or roll back to the recorded AI-off Worker version. Confirm Ask rejects submissions and Overview remains available. [Workers rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
 
 ## Documentation
 

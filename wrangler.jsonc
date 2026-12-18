@@ -9,7 +9,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api", "/api/*"]
   },
-  "vars": { "AI_ENABLED": "false" },
+  "vars": { "AI_ENABLED": "false", "AI_MODE": "disabled" },
   "d1_databases": [
     {
       "binding": "DB",
@@ -21,7 +21,7 @@
   ],
   "env": {
     "acceptance": {
-      "vars": { "AI_ENABLED": "false" },
+      "vars": { "AI_ENABLED": "false", "AI_MODE": "acceptance" },
       "ai": { "binding": "AI", "remote": true },
       "d1_databases": [
         {

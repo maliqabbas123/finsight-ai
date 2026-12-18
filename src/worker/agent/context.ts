@@ -3,7 +3,9 @@ import { periodText } from "../analytics/periods";
 import type { ToolResult } from "./tools";
 
 const visitorCookie = "finsight_visitor";
+const publicCookie = "__Secure-finsight_visitor";
 const lifetime = 24 * 60 * 60;
+const visitorLifetime = 7 * lifetime;
 const encoder = new TextEncoder();
 
 type Anchor = {
@@ -20,9 +22,7 @@ function decode(value: string) {
   return Uint8Array.from(atob(value.replaceAll("-", "+").replaceAll("_", "/")), (char) => char.charCodeAt(0));
 }
 
-export async function openConversation(
-  secret: string, cookie: string | null, thread: string, contextToken: string | undefined, dataset: Dataset, now = Date.now,
-) {
+async function signer(secret: string, now: () => number) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
   const current = () => Math.floor(now() / 1000);
   const message = (purpose: "visitor" | "context", payload: string) => encoder.encode(`finsight:${purpose}:v1:${payload}`);
@@ -38,15 +38,34 @@ export async function openConversation(
       const [payload, signature] = token.split(".");
       if (!await crypto.subtle.verify("HMAC", key, decode(signature), message(purpose, payload))) return;
       const signed: T = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(decode(payload)));
-      if (signed.exp > current()) return signed;
+      if (Number.isSafeInteger(signed.exp) && signed.exp > current()) return signed;
     } catch {
       return;
     }
   }
 
-  const found = cookie?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${visitorCookie}=`));
-  const visitor = await verify<Visitor>("visitor", found?.slice(visitorCookie.length + 1)) ??
-    { id: crypto.randomUUID(), exp: current() + lifetime };
+  return { sign, verify, current };
+}
+
+export async function openVisitor(secret: string, header: string | null, secure: boolean, now = Date.now) {
+  const { sign, verify, current } = await signer(secret, now);
+  const name = secure ? publicCookie : visitorCookie;
+  const matches = header?.split(";").map((part) => part.trim()).filter((part) => part.startsWith(name + "="));
+  const verified = matches?.length === 1 ? await verify<Visitor>("visitor", matches[0].slice(name.length + 1)) : undefined;
+  const visitor = verified ?? { id: crypto.randomUUID(), exp: current() + (secure ? visitorLifetime : lifetime) };
+  const attributes = secure ? "Secure; SameSite=Lax; Path=/api" : "SameSite=Strict; Path=/api/ask";
+  return {
+    ...visitor, existing: !!verified,
+    cookie: `${name}=${await sign("visitor", visitor)}; HttpOnly; ${attributes}; Max-Age=${visitor.exp - current()}`,
+  };
+}
+
+export async function openConversation(
+  secret: string, cookie: string | null, thread: string, contextToken: string | undefined, dataset: Dataset, now = Date.now,
+  publicVisitor?: Awaited<ReturnType<typeof openVisitor>>,
+) {
+  const { sign, verify, current } = await signer(secret, now);
+  const visitor = publicVisitor ?? await openVisitor(secret, cookie, false, now);
   const previous = await verify<Context>("context", contextToken);
   const anchors = previous?.v === 1 && previous.visitor === visitor.id && previous.thread === thread &&
     previous.digest === dataset.digest && previous.version === dataset.version ? previous.anchors : [];
@@ -56,8 +75,7 @@ export async function openConversation(
     comparison: latestComparison?.period && latestComparison.baseline
       ? { targetPeriod: latestComparison.period, baselinePeriod: latestComparison.baseline }
       : undefined,
-    // M3 serves loopback HTTP only. The public admission middleware owns the Secure cookie.
-    cookie: `${visitorCookie}=${await sign("visitor", visitor)}; HttpOnly; SameSite=Strict; Path=/api/ask; Max-Age=${visitor.exp - current()}`,
+    cookie: visitor.cookie,
     async next(results: ToolResult[], selectedIds: string[]) {
       const recent = results.filter((result) => result.activity.status === "available").map((result): Anchor => {
         const { scope, name, id } = result.activity;

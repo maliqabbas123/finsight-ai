@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 .wrangler/
+wrangler.production.jsonc
 *.tsbuildinfo
 *.log
 .DS_Store

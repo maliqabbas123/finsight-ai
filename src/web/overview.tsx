@@ -113,7 +113,7 @@ function Performance({ data, period }: { data: Data; period: string }) {
       ]} />
     </div>
     <Disclosure label="View monthly figures" icon>
-      <ValueTable label="Monthly financial performance" columns={[{ label: "Period" }, numeric("Revenue"), numeric("Expenses"), numeric("Operating profit"), numeric("Margin")]}
+      <ValueTable label="Monthly financial performance" columns={[{ label: "Period", period: true }, numeric("Revenue"), numeric("Expenses"), numeric("Operating profit"), numeric("Margin")]}
         rows={months.map((row, index) => [labels[index],
           money(row.revenuePence), money(row.expensesPence), money(row.profitPence), valueLabel(row.margin.valueBp, "basis_points")])} />
     </Disclosure>
