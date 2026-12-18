@@ -35,7 +35,7 @@ Keep the [original live report](../experiments/workers-ai/results/glm-live-origi
 | M3 · Agent and API | Complete | Run 5 passed all original live acceptance assertions. |
 | M4 · Workspaces | Complete | Owner-approved designs and corrected live browser results recorded below. |
 | M5 · Integration and review | Implemented and verified locally | Real browser interaction, assistive technology and hosted checks remain release gates. |
-| M6 · Hosted release | Ready for owner authorization | Existing-account setup, hosted security and budget checks, bounded browser acceptance and AI-off rollback. |
+| M6 · Hosted release | Production migrations applied per owner | Owner to rerun import and verification with the query compatibility fix. Hosted security, budget checks and bounded browser acceptance remain open. |
 
 ## Decisions and follow-through
 
@@ -257,3 +257,11 @@ The composer loads Turnstile only in a configured public session. It preserves d
 The browser access host remained unavailable. Automated markup checks covered the public verification state, draft availability, the chart description, data disclosure and focusable period tables. Live Turnstile widget behavior, touch and keyboard interaction, sticky composer reachability with the phone keyboard open, focus and screen-reader announcements, and zoom and scroll behavior still require real browsers. The M4 owner screenshots remain the evidence for the earlier visual and financial review.
 
 The owner must confirm hostname, existing-account free-tier headroom, remote D1, and a Managed Turnstile widget. Run the documented remote migration and reconciliation with AI off. Use hosted admission checks with the real widget and quotas before authorizing any provider dispatches. Finish device and accessibility QA, then validate CPU and usage in the separately authorized, bounded public smoke. Keep the AI-off Worker version available for rollback. [M6 runbook](../README.md#m6-deployment-preparation)
+
+### M6 remote ledger query compatibility
+
+The owner reported that both production migrations succeeded. Import and verification failed when Wrangler printed bulk import progress ahead of its JSON output. The pinned Wrangler’s remote `--file` route calls D1’s import endpoint and returns import statistics. Reconciliation and snapshot publication require statement rows, including `SELECT` and `RETURNING` results.
+
+The ledger CLI now uses Wrangler’s remote `--command --json` query path. It sends sequential batches of at most 10 statements and 24,000 SQL bytes, and validates the response count, success status and row structure before continuing. Local execution still uses a SQL file. A simulated interruption after a write batch committed left the local D1 snapshot in `loading`. The next run resumed it, reconciled the rows and totals, and published it. Verification and repeat import then performed only reads.
+
+Lint, TypeScript, 51 unit and fixture tests, and 127 real local D1 integration tests passed. The new regressions covered command selection, batch limits and order, malformed JSON, import statistics, unsuccessful queries, and resumed ingestion through the mocked Wrangler query path. This fix did not access production. The owner can rerun import and verification against the existing migrated database using the same approved snapshot. [M6 import and verification](../README.md#m6-deployment-preparation)

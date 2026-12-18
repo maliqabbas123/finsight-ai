@@ -4,35 +4,93 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { z } from "zod";
 import { loadLedger, verifyLedger } from "./import-ledger.ts";
 import type { Execute } from "./import-ledger.ts";
 import { validateRelease } from "./ledger-integrity.ts";
 import { ledgerTables } from "./ledger-schema.ts";
-import type { SqlRow } from "./ledger-schema.ts";
 
 const run = promisify(execFile);
 const require = createRequire(import.meta.url);
 const wrangler = join(dirname(require.resolve("wrangler/package.json")), "bin", "wrangler.js");
 
-function makeExecute(config?: string): Execute {
-  const database = config ? ["--remote", "--config", config] : ["--local"];
+const maxRemoteStatements = 10;
+// Leave room for the other arguments and quoting on systems with shorter command lines.
+const maxRemoteSqlBytes = 24_000;
+const queryResult = z.object({
+  success: z.literal(true),
+  results: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.null()]))),
+  finalBookmark: z.never().optional(),
+});
+
+async function runWrangler(args: string[]) {
+  const log = join(".wrangler", "logs");
+  await mkdir(log, { recursive: true });
+  return run(process.execPath, [wrangler, "d1", "execute", "DB", ...args], {
+    env: { ...process.env, WRANGLER_SEND_METRICS: "false", WRANGLER_LOG_PATH: log },
+    maxBuffer: 8 * 1024 * 1024,
+    timeout: 90_000,
+  });
+}
+
+function parseQueryResults(stdout: string, count: number, offset: number) {
+  let responses: unknown;
+  try {
+    responses = JSON.parse(stdout);
+  } catch {
+    throw new Error(`Wrangler returned invalid D1 query JSON for statements ${offset + 1}–${offset + count}.`);
+  }
+  if (!Array.isArray(responses) || responses.length !== count) {
+    throw new Error(`Wrangler did not return one D1 query result per statement for statements ${offset + 1}–${offset + count}.`);
+  }
+  return responses.map((response, index) => {
+    if (response?.success === false) throw new Error(`D1 query failed for statement ${offset + index + 1}.`);
+    const parsed = queryResult.safeParse(response);
+    if (!parsed.success) throw new Error(`Wrangler returned an invalid D1 query result for statement ${offset + index + 1}.`);
+    return parsed.data.results;
+  });
+}
+
+function remoteBatches(statements: string[]) {
+  const batches: string[][] = [];
+  let batch: string[] = [];
+  let batchBytes = 0;
+  for (const [index, statement] of statements.entries()) {
+    const statementBytes = Buffer.byteLength(statement) + 2;
+    if (statementBytes > maxRemoteSqlBytes) throw new Error(`D1 statement ${index + 1} exceeds the remote SQL batch size.`);
+    if (batch.length === maxRemoteStatements || batchBytes + statementBytes > maxRemoteSqlBytes) {
+      batches.push(batch);
+      batch = [];
+      batchBytes = 0;
+    }
+    batch.push(statement);
+    batchBytes += statementBytes;
+  }
+  if (batch.length) batches.push(batch);
+  return batches;
+}
+
+const sqlText = (statements: string[]) => statements.map((statement) => `${statement};`).join("\n");
+
+export function makeExecute(config?: string, wranglerQuery: (args: string[]) => Promise<{ stdout: string }> = runWrangler): Execute {
   return async (statements) => {
+    if (!statements.length) return [];
+    if (config) {
+      const rows: Awaited<ReturnType<Execute>> = [];
+      for (const batch of remoteBatches(statements)) {
+        // Remote --file calls the bulk import endpoint, which returns import statistics.
+        const { stdout } = await wranglerQuery(["--remote", "--config", config, "--json", "--command", sqlText(batch)]);
+        rows.push(...parseQueryResults(stdout, batch.length, rows.length));
+      }
+      return rows;
+    }
+
     const temp = await mkdtemp(join(tmpdir(), "finsight-import-"));
     try {
       const sql = join(temp, "ledger.sql");
-      await writeFile(sql, statements.map((statement) => `${statement};`).join("\n"));
-      const log = join(".wrangler", "logs");
-      await mkdir(log, { recursive: true });
-      const { stdout } = await run(process.execPath, [wrangler, "d1", "execute", "DB", ...database, "--json", "--file", sql], {
-        env: { ...process.env, WRANGLER_SEND_METRICS: "false", WRANGLER_LOG_PATH: log },
-        maxBuffer: 8 * 1024 * 1024,
-        timeout: 90_000,
-      });
-      const responses: Array<{ success: boolean; results: SqlRow[] }> = JSON.parse(stdout);
-      if (!Array.isArray(responses) || responses.length !== statements.length || responses.some((result) => !result.success)) {
-        throw new Error("Wrangler returned an unexpected D1 response.");
-      }
-      return responses.map((result) => result.results);
+      await writeFile(sql, sqlText(statements));
+      const { stdout } = await wranglerQuery(["--local", "--json", "--file", sql]);
+      return parseQueryResults(stdout, statements.length, 0);
     } finally {
       await rm(temp, { recursive: true, force: true });
     }

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { loadLedger, verifyLedger } from "../scripts/import-ledger.ts";
+import { makeExecute } from "../scripts/ledger-cli.ts";
 import { validateRelease } from "../scripts/ledger-integrity.ts";
 import { createLocalD1 } from "./d1/runtime.ts";
 
@@ -70,6 +71,33 @@ it("rejects invalid inputs without writes and resumes a real partially loaded da
   await local.execute([`UPDATE customers SET name = '${customer.name.replaceAll("'", "''")}' WHERE id = '${customer.id}'`]);
   expect((await loadLedger(local.execute, source, manifest)).status).toBe("resumed");
   expect((await verifyLedger(local.execute, source, manifest)).status).toBe("verified");
+});
+
+it("resumes and reconciles ordered remote query batches using mocked Wrangler against local D1", async () => {
+  let interrupt = true;
+  const observed: string[] = [];
+  const execute = makeExecute("test-wrangler.jsonc", async (args) => {
+    expect(args.slice(0, -1)).toEqual(["--remote", "--config", "test-wrangler.jsonc", "--json", "--command"]);
+    const statements = args.at(-1)!.slice(0, -1).split(";\n");
+    observed.push(...statements);
+    const results = await local.execute(statements);
+    if (interrupt && statements[0].startsWith("INSERT INTO customers")) {
+      throw new Error("Simulated interruption after a remote write batch committed.");
+    }
+    return { stdout: JSON.stringify(results.map((rows) => ({ success: true, results: rows }))) };
+  });
+
+  await expect(loadLedger(execute, source, manifest)).rejects.toThrow(/remote write batch committed/);
+  expect(await local.execute(["SELECT status FROM demo_dataset", "SELECT count(*) AS count FROM customers"]))
+    .toEqual([[{ status: "loading" }], [{ count: 20 }]]);
+  await expect(verifyLedger(execute, source, manifest)).rejects.toThrow(/no ready/);
+
+  interrupt = false;
+  expect((await loadLedger(execute, source, manifest)).status).toBe("resumed");
+  observed.length = 0;
+  expect((await verifyLedger(execute, source, manifest)).status).toBe("verified");
+  expect((await loadLedger(execute, source, manifest)).status).toBe("unchanged");
+  expect(observed.every((sql) => /^(SELECT|WITH|PRAGMA)\b/.test(sql))).toBe(true);
 });
 
 it("enforces D1 foreign keys, uniqueness, integer pence and valid dates", async () => {
