@@ -214,6 +214,29 @@ describe("public security gate", () => {
     expect(await rows()).toEqual([]);
   });
 
+  it.each([302, 307, 308])("rejects a Siteverify HTTP %i without following it, reserving quota, or dispatching inference", async (status) => {
+    const ai = provider();
+    const token = "test-token-for-redirect";
+    const destination = "https://redirect.example/verify";
+    // A success-shaped body must not override a redirect status.
+    verify.mockImplementationOnce(async () => new Response(acceptedVerification().body, {
+      status, headers: { Location: destination, "Content-Type": "application/json" },
+    }));
+    const quotaBatch = vi.spyOn(local.db, "batch");
+    const { answer, response } = await ask(environment(ai), await visitor(), { turnstileToken: token });
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Location")).toBeNull();
+    expect(answer).toMatchObject({ status: "error", code: "admission_unavailable", telemetry: { providerCalls: 0 } });
+    expect(verify).toHaveBeenCalledExactlyOnceWith("https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      expect.objectContaining({ method: "POST", redirect: "manual",
+        body: JSON.stringify({ secret: settings.TURNSTILE_SECRET_KEY, response: token }) }));
+    expect(JSON.stringify(answer)).not.toContain(settings.TURNSTILE_SECRET_KEY);
+    expect(JSON.stringify(answer)).not.toContain(token);
+    expect(quotaBatch).not.toHaveBeenCalled();
+    expect(await rows()).toEqual([]);
+    expect(ai.run).not.toHaveBeenCalled();
+  });
+
   it("aborts a stalled Siteverify attempt without retrying verification or billing a turn", async () => {
     const ai = provider();
     verify.mockImplementationOnce(() => new Promise(() => {}));
@@ -389,7 +412,7 @@ it("keeps signed public follow-ups, early completion and accounting on real D1",
   expect(await rows()).toHaveLength(3);
   const [url, options] = verify.mock.calls[0];
   expect(url).toBe("https://challenges.cloudflare.com/turnstile/v0/siteverify");
-  expect(options).toMatchObject({ method: "POST", redirect: "error" });
+  expect(options).toMatchObject({ method: "POST", redirect: "manual" });
   const verified = JSON.parse(String(options?.body));
   expect(verified.secret).toBe(settings.TURNSTILE_SECRET_KEY);
   expect(JSON.stringify(ai.run.mock.calls)).not.toContain(verified.response);

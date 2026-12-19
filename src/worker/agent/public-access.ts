@@ -67,7 +67,9 @@ export function challengeFresh(timestamp: number, now = Date.now()) {
 export async function verifyChallenge(config: PublicConfiguration, token: string, clock: Deadline) {
   const result = await clock.run(async (signal) => {
     const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST", redirect: "error", signal,
+      // The deployed compatibility date predates support for redirect: "error".
+      // Inspect the original response without forwarding the secret-bearing POST.
+      method: "POST", redirect: "manual", signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ secret: config.secret, response: token }),
     });

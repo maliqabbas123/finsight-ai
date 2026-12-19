@@ -1,6 +1,6 @@
 # 05 · Progress and release prerequisites
 
-**M5 implementation and local verification are complete.** Public AI remains off. Hosted security and resource checks and hands-on device/accessibility QA remain open for the M6 release gate. [M5 verification](#m5-public-security-and-integration-qa), [M6 deployment procedure](../README.md#m6-deployment-preparation)
+**M6 is complete.** The live portfolio demo runs on production D1 with Turnstile-protected Ask FinSight. The hosted browser, global quota check and all three hosted financial scenarios passed. Physical mobile and accessibility checks remain open. [Live demo](https://finsight-ai.maliq-abbas123.workers.dev/), [M6 closeout](#m6-production-closeout)
 
 ## Verified evidence
 
@@ -23,6 +23,7 @@
 | Final genuine full-agent run | **6 of 6 passed**, all six completed with HTTP 200. **4 provider requests**, **7.013 seconds**, **59.97 reported neurons**, zero additional synthesis calls. |
 | M4 owner browser review | After the corrections, the owner confirmed the annual summary, contextual profit drivers, complete monthly margin chart and table, reporting scope, and sidebar layout from screenshots of the authenticated local browser. |
 | M5 public security | 49 public security and quota cases passed against local workerd D1, with mocked Siteverify and Workers AI. This included simultaneous quota reservations and replay attempts on one database. |
+| M6 hosted release | Production D1 reconciled, hosted browser and global quota checks passed, and all three financial turns matched the synthetic ledger. |
 
 Keep the [original live report](../experiments/workers-ai/results/glm-live-original.json) and [separate offline rescore](../experiments/workers-ai/results/glm-offline-rescore.json) unchanged. The [experiment README](../experiments/workers-ai/README.md) documents its sample, measurements and reproduction. The results support approval of GLM-4.7-Flash for V1 and demonstrate tool selection, argument generation, multi-tool use, context, numeric grounding, clarification and rejection of the tested injection. They leave repeatability, application performance, real accounting data and broader attack resistance unverified.
 
@@ -34,19 +35,19 @@ Keep the [original live report](../experiments/workers-ai/results/glm-live-origi
 | M2 · Shared analytics | Complete | All twelve domains, typed Overview API and deterministic local D1 reconciliation |
 | M3 · Agent and API | Complete | Run 5 passed all original live acceptance assertions. |
 | M4 · Workspaces | Complete | Owner-approved designs and corrected live browser results recorded below. |
-| M5 · Integration and review | Implemented and verified locally | Real browser interaction, assistive technology and hosted checks remain release gates. |
-| M6 · Hosted release | Production migrations applied per owner | Owner to rerun import and verification with the query compatibility fix. Hosted security, budget checks and bounded browser acceptance remain open. |
+| M5 · Integration and review | Complete | Local security and concurrency results plus the hosted checks recorded in M6. |
+| M6 · Hosted release | Complete | Monitor CPU and usage. Physical mobile and assistive-technology checks remain open. |
 
 ## Decisions and follow-through
 
 | Item | Decision or open dependency |
 | --- | --- |
-| Hosting | One Worker with static assets and D1 is the selected baseline. Confirm the existing Cloudflare account, its plan and remaining allowances, and choose between its `workers.dev` hostname and a domain already available to the owner. |
-| Provider interface | M3 uses the Workers AI binding per the approved task. The saved REST feasibility result predates this adapter. Only the acceptance Wrangler environment defines a remote AI binding. |
+| Hosting | One Worker with static assets and D1 on `finsight-ai.maliq-abbas123.workers.dev`. Monitor the existing account’s shared allowances. |
+| Provider interface | M3 and production use the Workers AI binding. The saved REST feasibility result predates this adapter. The checked-in acceptance environment defines the remote binding for authorized local smoke tests. |
 | Accounting assumptions | Fixed reporting date is 31 December 2026. V1 models accrual flows and received-payment allocations on synthetic GBP data. The M1 generator and release manifest define the seeded narratives and control totals. |
 | Partial periods and budget | Custom ranges work for actuals. A monthly budget alone cannot establish a valid partial-month target. Present budget as unavailable and offer the whole-month range. |
-| Quotas | Adopt the proposed conservative starting caps for implementation. Confirm account-wide neuron headroom and adjust caps against hosted app usage before enabling public AI. The pre-application inference fixture is smaller than the planned tool catalog and context. |
-| Deploy and recovery | Create D1 and a Turnstile widget only when authorized, set host/action, provide secrets, and verify the expected rollback and AI-off workflow. Confirm the deployment identity has the required access. |
+| Quotas | Production caps are 25 turns per UTC day globally, four per UTC day per browser and two per UTC minute per browser. Monitor shared neuron consumption and retain the AI-off path. |
+| Deploy and recovery | Production uses D1 and a Managed Turnstile widget on the configured hostname. Disable inference with both AI flags set to `false` or by rolling back to the AI-off Worker version. [Operations runbook](../README.md#recovery-and-redeployment) |
 | Repository state | M2 is committed locally as `b748069` on `main`. M3 staging failed at `.git/index.lock` because Git metadata is read-only in this workspace. |
 
 ## M1 ledger and reconciliation
@@ -252,11 +253,11 @@ The composer loads Turnstile only in a configured public session. It preserves d
 - Tests covered midnight rollover, expired IDs and bounded retention, rollback on a failed D1 transaction, and a lost commit acknowledgement that still blocked re-dispatch. Provider failure and the existing 12-second timeout each consumed one reservation and one attempt, with unknown usage left absent. The charged signed monthly follow-up used zero provider dispatches. The hosted admission-check setting exercised quotas with no ability to invoke inference.
 - The local Wrangler migration CLI could not open a loopback listener in this workspace. The integration suite applied both migrations and imported and reconciled the dataset in the socket-free workerd D1 runtime. The archived live Run 5 report and feasibility evidence were preserved. M5 used zero genuine inference calls. [Run 5 archive](../experiments/agent-acceptance/results/full-agent-live-v5-original.json)
 
-### M6 release gates
+### Browser QA handoff into M6
 
 The browser access host remained unavailable. Automated markup checks covered the public verification state, draft availability, the chart description, data disclosure and focusable period tables. Live Turnstile widget behavior, touch and keyboard interaction, sticky composer reachability with the phone keyboard open, focus and screen-reader announcements, and zoom and scroll behavior still require real browsers. The M4 owner screenshots remain the evidence for the earlier visual and financial review.
 
-The owner must confirm hostname, existing-account free-tier headroom, remote D1, and a Managed Turnstile widget. Run the documented remote migration and reconciliation with AI off. Use hosted admission checks with the real widget and quotas before authorizing any provider dispatches. Finish device and accessibility QA, then validate CPU and usage in the separately authorized, bounded public smoke. Keep the AI-off Worker version available for rollback. [M6 runbook](../README.md#m6-deployment-preparation)
+The hosted security and resource evidence is recorded in the closeout below. Physical mobile and accessibility checks remain open. [M6 runbook](../README.md#m6-deployment-preparation)
 
 ### M6 remote ledger query compatibility
 
@@ -265,3 +266,56 @@ The owner reported that both production migrations succeeded. Import and verific
 The ledger CLI now uses Wrangler’s remote `--command --json` query path. It sends sequential batches of at most 10 statements and 24,000 SQL bytes, and validates the response count, success status and row structure before continuing. Local execution still uses a SQL file. A simulated interruption after a write batch committed left the local D1 snapshot in `loading`. The next run resumed it, reconciled the rows and totals, and published it. Verification and repeat import then performed only reads.
 
 Lint, TypeScript, 51 unit and fixture tests, and 127 real local D1 integration tests passed. The new regressions covered command selection, batch limits and order, malformed JSON, import statistics, unsuccessful queries, and resumed ingestion through the mocked Wrangler query path. This fix did not access production. The owner can rerun import and verification against the existing migrated database using the same approved snapshot. [M6 import and verification](../README.md#m6-deployment-preparation)
+
+### M6 hosted Turnstile initialization correction
+
+The hosted verification-only page received the expected widget configuration, and the browser downloaded the API script. The frontend loaded the script asynchronously and then called `turnstile.ready()`. That combination can throw even after the browser’s script load event. The catch set the composer to unavailable before rendering, and Retry reused the loaded API and repeated the same call. This matches the warning reported from the hosted browser.
+
+The loader now registers Cloudflare’s explicit `onload` callback before appending the script. Concurrent mounts share one script load and each widget waits for its container to be connected. Cleanup removes the widget and ignores late callbacks. A failed script load can retry with a new callback, while a widget retry reuses an already initialized API. Console diagnostics record failure stages and six-digit Turnstile callback codes. They omit challenge tokens, keys, and raw exceptions. [Cloudflare explicit rendering](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/), [Turnstile error codes](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/)
+
+Lint, TypeScript, 57 unit and fixture tests, 127 local D1 integration tests, the Vite production build and both Wrangler dry runs passed. The six lifecycle cases simulated delayed readiness, mount and cleanup ordering, failures and retries, and sanitized diagnostics. The subsequent hosted verification passed as recorded below.
+
+## M6 production closeout
+
+The owner deployed the single Worker with static assets, production D1 and Workers AI. The live public release uses `AI_MODE=public`, `AI_ENABLED=true` and `AI_ADMISSION_CHECKS=false`, with DB binding `DB`, AI binding `AI`, GLM-4.7-Flash, and Managed Turnstile action `ask_finsight` on the exact production hostname. The acceptance operator credential is limited to loopback. Production secrets live in Worker secret bindings. [Live Financial Overview](https://finsight-ai.maliq-abbas123.workers.dev/overview), [Live Ask FinSight](https://finsight-ai.maliq-abbas123.workers.dev/ask), [Production configuration](../README.md#m6-deployment-preparation)
+
+Both production migrations applied. Remote `db:import` and `db:verify` reconciled the approved snapshot `2026.12-v1` after the ledger CLI switched to ordered `--remote --command --json` query batches. The remote Wrangler output records the approved digest in `ready` state and the control totals of **£2,124,878.20 invoiced revenue**, **£1,166,266.00 operating expenses**, and **£2,016,045.59 each in receipts and payment allocations**. The approved manifest contains 404 invoices and 638 invoice lines. [Ledger manifest](../data/demo/manifest.json), [Remote ledger fix](#m6-remote-ledger-query-compatibility)
+
+The explicit widget-readiness callback resolved the hosted Turnstile initialization defect. The production Siteverify fix retained `redirect: "manual"` because the Worker’s 2026-12-07 compatibility date lacks `redirect: "error"` support without an opt-in flag. The request goes to the fixed Cloudflare Siteverify URL, and the Worker rejects non-2xx responses before parsing, reservation or dispatch. The regression tests cover 302, 307 and 308 responses, including a success-shaped body. They verify one request to Siteverify, no request to the redirect destination, no D1 quota reservation and no inference. [Widget initialization fix](#m6-hosted-turnstile-initialization-correction), [Workers redirect compatibility](https://developers.cloudflare.com/workers/runtime-apis/request/#redirect-handling)
+
+### Hosted browser and inference evidence
+
+The owner confirmed the hosted browser verification flow and the hosted global quota check. At global exhaustion the API returns HTTP 429 with `global_daily_limit` and `Retry-After` for the UTC window. The browser used one quota reservation in earlier verification-only testing. Its allowance then decreased from three to zero across the three admitted financial turns.
+
+The following three questions ran sequentially in the same hosted conversation on **19 December 2026**. The owner’s production browser screenshots established the financial results against the reconciled ledger.
+
+| Hosted question | Verified result |
+| --- | --- |
+| “What was our operating profit and invoiced revenue in 2026?” | January–December 2026. **£386,487.20** operating profit and **£1,032,418.20** invoiced revenue. |
+| “How did operating profit change versus the same period a year earlier? Show the financial drivers in a table.” | Operating profit decreased **£185,637.80**. January–December 2026 was the target and January–December 2025 the baseline. The table included all **10** reconciled drivers. Payroll was the largest negative contribution at **−£58,800.00**. |
+| “Show me the monthly operating margins for the target period in that comparison.” | The follow-up retained January–December 2026. It rendered a margin line chart and **12** table rows with revenue, expenses, operating profit and operating margin. January was **42.11%**, August **8.67%** and December **28.34%**. |
+
+This host-specific smoke test is separate from the earlier loopback Run 5. Exact hosted provider dispatch counts and per-turn latency were not independently recorded. The Workers AI dashboard showed genuine GLM-4.7-Flash usage and **14.11 neurons at capture time**. Finalized consumption for the three turns was unavailable. [Earlier loopback Run 5 report](../experiments/agent-acceptance/results/full-agent-live-v5-original.json)
+
+### Dashboard snapshot and operating limits
+
+Owner-provided Cloudflare dashboard screenshots span multiple deployment versions.
+
+| Dashboard metric | Observed |
+| --- | ---: |
+| Worker invocations | 22 |
+| Runtime exceptions | 0 |
+| Request duration P99 | 3.78 s |
+| Median CPU time | 4 ms |
+| Reported CPU time P99 | 22 ms |
+| Startup P99 | 74 ms |
+| Memory P99 | 5.09 MB |
+
+Workers Free documents a **10 ms CPU limit per HTTP request**. Cloudflare allows some flexibility for infrequent overages. Sustained overages can terminate requests with error 1102 and appear as `exceededCpu`. Monitor CPU and outcomes by deployment version. This mixed-version sample leaves sustained throughput and scalability unverified. The public caps remain 25 accepted turns per UTC day globally, four per UTC day per browser, and two per UTC minute per browser. Existing turn limits allow four provider requests, three tool rounds and four tool executions, with a 12-second provider deadline and a 30-second turn deadline. [Workers CPU limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time), [Admission and limits](03-architecture.md#abuse-controls-and-launch-budget)
+
+### Closeout verification and follow-through
+
+- Lint, strict TypeScript, **57 unit and fixture tests**, **130 real local D1 integration tests**, Vite production build, both Wrangler dry-run builds, and `git diff --check` passed. Closeout ran no additional genuine inference and made no deployment.
+- Git ignores `.env.production`, `.dev.vars.acceptance`, `wrangler.production.jsonc` and local D1 state under `.wrangler/`. The Git index contains the placeholder environment example. The index scan found no configured credential values, and the sensitive configuration and local database files are excluded.
+- To disable public inference, set `AI_ENABLED=false` and `AI_ADMISSION_CHECKS=false` and redeploy when authorized, or roll back to the recorded AI-off Worker version. Confirm Ask is disabled and Overview still serves the ready snapshot. Keep D1 migrations and data in place. [Recovery procedure](../README.md#recovery-and-redeployment)
+- Keep the following physical-device and accessibility checks open. Verify the mobile keyboard and sticky composer, Send and disclosure reachability, independent table and history scrolling, focus order and recovery, screen-reader announcements, chart data alternatives and interactions, and zoom and contrast behavior.
