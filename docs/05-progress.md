@@ -27,6 +27,13 @@
 
 Keep the [original live report](../experiments/workers-ai/results/glm-live-original.json) and [separate offline rescore](../experiments/workers-ai/results/glm-offline-rescore.json) unchanged. The [experiment README](../experiments/workers-ai/README.md) documents its sample, measurements and reproduction. The results support approval of GLM-4.7-Flash for V1 and demonstrate tool selection, argument generation, multi-tool use, context, numeric grounding, clarification and rejection of the tested injection. They leave repeatability, application performance, real accounting data and broader attack resistance unverified.
 
+## Dependency security validation, 24 December 2026
+
+- Local `main` started clean and matched GitHub at `419abcf`. Both Dependabot PRs were open and mergeable. PR #2 updates ESLint's `cross-spawn` from `7.0.6` to `7.1.2`. PR #1 updates `typescript-eslint`'s nested `minimatch` from `11.0.9` to `11.0.22`, `@isaacs/nonrecursive-glob-match` to `1.1.10`, and nested `brace-expansion` to `5.1.6`. The original lockfile patches apply in that order without a conflict. [PR #2](https://github.com/maliqabbas123/finsight-ai/pull/2) and [PR #1](https://github.com/maliqabbas123/finsight-ai/pull/1).
+- On Linux x86-64 with Node.js `24.22.2` and npm `11.19.1`, both candidates passed `npm ci`, `npm run check` (57 tests), and `npm run build` (Vite and a Wrangler dry run). Main's npm audit matched all four Dependabot advisories. PR #2 left only the low-severity `minimatch` advisory. The combined candidate reported zero vulnerabilities. Windows behavior remains untested.
+- After a standard install, `npm run test:d1` failed on pre-remediation `main` and both candidates because the test harness passed the native `workerd` binary to Node. Installing with `npm ci --ignore-scripts` preserves the JavaScript launcher used by the existing harness. PR #2 and the combined candidate each passed all 130 local D1 tests using that install. [Workerd test harness maintenance issue #3](https://github.com/maliqabbas123/finsight-ai/issues/3).
+- On 25 December 2026, PR #2 merged as `1f3c5d8`, followed by PR #1 as `39b77e2`. The merged lockfile matched the validated candidate. A fresh `npm ci` confirmed the installed versions, `npm audit` reported zero vulnerabilities, and GitHub marked Dependabot alerts #1–#4 fixed.
+
 ## Implementation status
 
 | Milestone | Status | Next deliverable or dependency |
